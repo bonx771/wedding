@@ -1,0 +1,23 @@
+# Local reference materials and tooling
+/CODEX_SPEC.md
+/reference-assets.json
+/reference-screenshots/
+/download-assets.ps1
+/assets/video/
+
+# Camera originals replaced by the web copies used in config.js
+/assets/photos/real/IMG_0211.JPG
+/assets/photos/real/1796272063354_2080043049022677307_6732053289227653259_9f0e03055f0315e3229943ad3c57b948.jpg
+/assets/photos/real/1796272073877_2080043049022677307_6732053289227653259_99a21e2c17a1ef0314677526bc5fdb3e.jpg
+
+# Editor settings, local credentials, logs, and temporary checks
+/.vscode/
+/.codex/
+/.agents/
+/.aws/
+/.env
+/.env.*
+/.qa-*
+*.log
+Thumbs.db
+.DS_Store
