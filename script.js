@@ -36,6 +36,11 @@ function renderText() {
   const openingDate = $('#opening-date');
   openingDate.dateTime = wedding.events.reception.at;
   openingDate.textContent = formatDate(wedding.events.reception.at, { day: 'numeric', month: 'long', year: 'numeric' });
+  setText('[data-invitation-date]', openingDate.textContent);
+  const initials = [wedding.groom, wedding.bride].map(({ shortName }) => shortName.split(/\s+/).at(-1)[0]);
+  const seal = $('.gate-card__seal');
+  seal.firstChild.textContent = initials[0];
+  seal.lastChild.textContent = initials[1];
   for (const side of ['bride', 'groom']) {
     const family = wedding[side];
     const names = family.parents.map((name) => {
@@ -66,6 +71,9 @@ function renderText() {
   const heroImage = $('#hero-image');
   setImageFallback(heroImage, 'Ảnh bìa cưới');
   heroImage.src = wedding.cover;
+  const secondaryImage = $('#hero-secondary-image');
+  setImageFallback(secondaryImage, 'Ảnh cô dâu');
+  secondaryImage.src = wedding.gallery[2] || wedding.cover;
 }
 
 function makeDateBlock(event, className = '') {
@@ -101,10 +109,12 @@ function makeDateBlock(event, className = '') {
 function renderCeremonies() {
   const list = $('#ceremony-list');
   list.replaceChildren();
-  [wedding.events.brideCeremony, wedding.events.groomCeremony].forEach((event) => {
+  [wedding.events.brideCeremony, wedding.events.groomCeremony].forEach((event, index) => {
     const wrapper = document.createElement('article');
     wrapper.className = 'ceremony-item';
-    wrapper.append(makeDateBlock(event));
+    const block = makeDateBlock(event);
+    block.dataset.reveal = index === 0 ? 'left' : 'right';
+    wrapper.append(block);
     list.append(wrapper);
   });
   const dateBlock = makeDateBlock(wedding.events.reception, 'date-block--reception');

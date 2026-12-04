@@ -1,13 +1,13 @@
 # Thiệp cưới Xuân Bộ & Thu Trang
 
-Website thiệp cưới độc lập, viết bằng HTML5, CSS3 và Vanilla JavaScript ES modules. Giao diện được dựng theo đặc tả `CODEX_SPEC.md` với phong cách Minimalism Dark Red: đỏ rượu vang, vàng đồng, giấy kem và bố cục mobile-first.
+Website thiệp cưới độc lập viết bằng HTML5, CSS3 và Vanilla JavaScript ES modules. Thiệp sử dụng sắc ô liu nhạt, nền đá kem, họa tiết cành ô liu và cánh hoa trôi trên bìa. Nội dung chia trang cho điện thoại.
 
 ## Chạy bằng VS Code Live Server
 
 1. Mở thư mục này trong VS Code.
 2. Cài extension **Live Server** nếu máy chưa có.
 3. Nhấp phải vào `index.html` → **Open with Live Server**.
-4. Truy cập URL được mở, bấm **Mở thiệp** hoặc lướt dọc qua các trang. Vuốt ngang ngay trên album để đổi ảnh. Thêm `?open=1` để đi thẳng đến trang Hai gia đình.
+4. Bấm **Mở thiệp** để xem ảnh bìa, rồi vuốt dọc hoặc bấm mũi tên để xem thông tin lễ cưới. Vuốt ngang trên album để lật trang. Thêm `?open=1` để đi thẳng đến phần thông tin hai gia đình.
 
 Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond và Be Vietnam Pro được tải từ Google Fonts về `assets/fonts/` kèm giấy phép OFL, để điện thoại dùng font trực tiếp từ máy phục vụ thiệp.
 
@@ -16,7 +16,7 @@ Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond
 - `index.html`: các trang thiệp và hộp thoại album, hộp quà.
 - `style.css`: design system, responsive mobile-first, giấy/hoa/trang trí, dialog và reduced motion.
 - `script.js`: render dữ liệu, album, lightbox, countdown, lịch Google, RSVP, sổ lưu bút, bản đồ và hộp quà.
-- `pager.js`: hiệu ứng mở thiệp và hiện dần từng khối khi khối đó đi vào tầm nhìn.
+- `pager.js`: hiệu ứng tờ thiệp xoay mở, hai ảnh hiện theo nhịp và các trang xuất hiện khi cuộn.
 - `config.js`: toàn bộ dữ liệu thiệp cần thay đổi.
 - `assets/`: ảnh trong manifest và video tham chiếu `assets/video/demo.mp4`. Đoạn 00:09–00:12 là mốc cho hiệu ứng mở thiệp và ảnh trồi lên từ phong bì. Đoạn 00:25–00:30 là mốc cho chuyển ảnh theo phối cảnh 3D.
 
@@ -45,7 +45,7 @@ Khi để trống cả hai trường cấu hình, sổ lưu bút vẫn dùng d�
 
 - Xác nhận tham dự (RSVP) vẫn lưu bằng `localStorage` trên trình duyệt đang mở.
 - Mỗi form có validate tên/lời chúc, giới hạn ký tự và trạng thái thành công/lỗi inline.
-- Album chạy tự động khi phần ảnh nằm đủ trong viewport. Người xem có thể tạm dừng, vuốt, bấm mũi tên hoặc chọn ảnh trong lightbox. Chế độ giảm chuyển động tắt chuyển cảnh và tự chạy ảnh.
+- Vuốt hoặc dùng mũi tên để lật album sách. Nút phát bật chế độ tự lật khi album nằm trong màn hình. Chạm vào ảnh để xem lớn. Chế độ giảm chuyển động đổi trang tức thì.
 - Bản đồ và nút chỉ đường dùng tọa độ khi được nhập, hoặc tìm theo địa chỉ trong thiệp.
 - Nút thêm lịch tạo URL Google Calendar từ thời gian tiệc trong config, không đổi ngày lịch sử sang tương lai.
 - Nhạc đang tắt. Hộp quà dùng ảnh QR cục bộ, mở bằng nút trên trang cuối. Họa tiết trang trí lấy từ `assets/theme/`.

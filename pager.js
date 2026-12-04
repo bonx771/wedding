@@ -1,25 +1,3 @@
-function burstFrom(sheet, trigger) {
-  const burst = sheet.querySelector('.opening-burst');
-  const bounds = sheet.getBoundingClientRect();
-  const origin = trigger.getBoundingClientRect();
-  burst.style.left = origin.left - bounds.left + origin.width / 2 + 'px';
-  burst.style.top = origin.top - bounds.top + origin.height / 2 + 'px';
-  const colors = ['#b78b50', '#b16a68', '#d7ac78', '#671e28'];
-  burst.replaceChildren(...Array.from({ length: 22 }, (_, index) => {
-    const heart = document.createElement('span');
-    const angle = index * 2.4;
-    const travel = 55 + (index * 31 % 125);
-    heart.textContent = '♥';
-    heart.style.color = colors[index % colors.length];
-    heart.style.fontSize = 8 + (index * 7 % 11) + 'px';
-    heart.style.setProperty('--burst-x', Math.cos(angle) * travel + 'px');
-    heart.style.setProperty('--burst-y', (Math.sin(angle) * travel - 44) + 'px');
-    heart.style.setProperty('--burst-turn', (-80 + index * 17 % 165) + 'deg');
-    heart.style.animationDelay = (index % 5) * 20 + 'ms';
-    return heart;
-  }));
-}
-
 function wireScrollReveals(invitation, stage, reducedMotion) {
   if (!('IntersectionObserver' in window)) return;
 
@@ -58,49 +36,83 @@ function wireScrollReveals(invitation, stage, reducedMotion) {
   syncMotion();
 }
 
+function fillPetalField(field, count) {
+  const petals = document.createDocumentFragment();
+  for (let index = 0; index < count; index += 1) {
+    const petal = document.createElement('span');
+    const duration = 19 + (index * 7 % 17);
+    const progress = (index * 37 % 100) / 100;
+    petal.style.setProperty('--petal-x', `${(index * 29 + 5) % 100}%`);
+    petal.style.setProperty('--petal-size', `${8 + (index * 11 % 18)}px`);
+    petal.style.setProperty('--petal-time', `${duration}s`);
+    petal.style.setProperty('--petal-delay', `${-progress * duration}s`);
+    petal.style.setProperty('--petal-drift', `${(index % 2 ? -1 : 1) * (35 + index * 13 % 88)}px`);
+    petal.style.setProperty('--petal-turn', `${index % 2 ? 165 : -195}deg`);
+    petal.style.setProperty('--petal-opacity', String(.31 + (index * 13 % 30) / 100));
+    petals.append(petal);
+  }
+  field.append(petals);
+}
+
 export function wirePages(invitation, { playMusic, reducedMotion }) {
   const stage = invitation.querySelector('#sheet-stage');
   const sheets = Array.from(stage.querySelectorAll('[data-sheet]'));
   const cover = sheets[0];
-  const photo = cover.querySelector('.hero__envelope-photo');
+  const gate = document.querySelector('.invitation-gate');
+  const gateButton = gate.querySelector('[data-open-cover]');
+  const hero = cover.querySelector('.hero');
   let active = null;
   let frame = 0;
   let geometry = [];
   let needsMeasure = true;
-  let coverOpened = false;
-  let leftCover = false;
   let openingTimer = 0;
-  let openingTop = 0;
   let pendingFocus = null;
+  fillPetalField(gate.querySelector('.petal-field'), 18);
+  fillPetalField(hero.querySelector('.petal-field'), 8);
 
-  function openEnvelope(trigger) {
-    if (openingTimer) return;
-    if (coverOpened || reducedMotion.matches) {
-      scrollToPage(sheets[1], { focus: true });
-      return;
-    }
-    coverOpened = true;
-    openingTop = invitation.scrollTop;
-    burstFrom(cover, trigger);
-    cover.classList.add('is-opening');
-    openingTimer = window.setTimeout(finishOpening, 900);
-  }
-
-  function stopOpening() {
+  function closeGate() {
     window.clearTimeout(openingTimer);
     openingTimer = 0;
+    gate.hidden = false;
+    gate.inert = false;
+    gate.classList.remove('is-leaving');
+    hero.classList.remove('is-entering');
+    invitation.inert = true;
+    cover.classList.add('has-gate');
+  }
+
+  function hideGate() {
+    window.clearTimeout(openingTimer);
+    openingTimer = 0;
+    gate.hidden = true;
+    gate.classList.remove('is-leaving');
+    cover.classList.remove('has-gate');
+    invitation.inert = false;
   }
 
   function finishOpening() {
-    if (!openingTimer) return;
-    stopOpening();
-    scrollToPage(sheets[1], { focus: true });
+    hideGate();
+    if (invitation.scrollTop < cover.offsetHeight * .2) hero.querySelector('h1').focus({ preventScroll: true });
   }
 
-  const burst = cover.querySelector('.opening-burst');
-  burst.addEventListener('animationend', (event) => event.target.remove());
-  photo.addEventListener('animationend', (event) => {
-    if (event.animationName === 'pull-photo') finishOpening();
+  gate.addEventListener('animationend', (event) => {
+    if (event.target === gate && event.animationName === 'gate-veil-away') finishOpening();
+  });
+  gateButton.addEventListener('click', () => {
+    if (gate.inert) return;
+    playMusic?.();
+    gate.inert = true;
+    cover.classList.remove('has-gate');
+    if (reducedMotion.matches) {
+      finishOpening();
+      return;
+    }
+    hero.classList.add('is-entering');
+    gate.classList.add('is-leaving');
+    openingTimer = window.setTimeout(finishOpening, 1000);
+  });
+  hero.querySelector('[data-next-sheet]').addEventListener('animationend', (event) => {
+    if (event.animationName === 'hero-text-in') hero.classList.remove('is-entering');
   });
 
   function updateVisiblePage() {
@@ -134,19 +146,10 @@ export function wirePages(invitation, { playMusic, reducedMotion }) {
       }
     }
 
-    if (openingTimer && Math.abs(top - openingTop) > 42) stopOpening();
     if (pendingFocus && Math.abs(top - pendingFocus.top) <= 2) {
       const { heading } = pendingFocus;
       pendingFocus = null;
       heading.focus({ preventScroll: true });
-    }
-    if (top > geometry[0].height * .6) {
-      leftCover = true;
-    } else if (top < 2 && leftCover) {
-      coverOpened = false;
-      leftCover = false;
-      cover.classList.remove('is-opening');
-      burst.replaceChildren();
     }
   }
 
@@ -179,10 +182,14 @@ export function wirePages(invitation, { playMusic, reducedMotion }) {
   }
   invitation.addEventListener('scroll', requestUpdate, { passive: true });
   invitation.addEventListener('pointerdown', () => { pendingFocus = null; }, { passive: true });
-  invitation.addEventListener('wheel', () => { pendingFocus = null; stopOpening(); }, { passive: true });
-  document.addEventListener('visibilitychange', requestUpdate);
+  invitation.addEventListener('wheel', () => { pendingFocus = null; }, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    gate.classList.toggle('is-paused', document.hidden);
+    requestUpdate();
+  });
   reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches) finishOpening();
+    if (reducedMotion.matches && openingTimer) finishOpening();
+    if (reducedMotion.matches) hero.classList.remove('is-entering');
     requestUpdate();
   });
   if ('ResizeObserver' in window) {
@@ -191,18 +198,19 @@ export function wirePages(invitation, { playMusic, reducedMotion }) {
     sheets.forEach((sheet) => sizes.observe(sheet));
   }
   window.addEventListener('resize', invalidateLayout, { passive: true });
-  invitation.querySelectorAll('[data-open-cover]').forEach((button) => {
-    button.addEventListener('click', () => {
-      playMusic?.();
-      openEnvelope(button);
-    });
+  hero.querySelector('[data-next-sheet]').addEventListener('click', (event) => {
+    event.preventDefault();
+    scrollToPage(sheets[1], { focus: true });
   });
   invitation.querySelector('#back-to-cover').addEventListener('click', () => {
-    scrollToPage(cover, { immediate: true, focus: true });
+    closeGate();
+    scrollToPage(cover, { immediate: true });
+    gateButton.focus({ preventScroll: true });
   });
   window.addEventListener('hashchange', () => {
-    stopOpening();
-    scrollToPage(pageFromUrl());
+    const destination = pageFromUrl();
+    if (destination !== cover && !gate.hidden) hideGate();
+    scrollToPage(destination);
   });
 
   if (window.visualViewport) {
@@ -218,6 +226,8 @@ export function wirePages(invitation, { playMusic, reducedMotion }) {
     stage.addEventListener('focusout', () => requestAnimationFrame(fitKeyboard));
   }
 
-  scrollToPage(pageFromUrl(), { immediate: true });
+  const startingSheet = pageFromUrl();
+  if (startingSheet === cover) closeGate();
+  scrollToPage(startingSheet, { immediate: true });
   wireScrollReveals(invitation, stage, reducedMotion);
 }

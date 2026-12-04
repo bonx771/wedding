@@ -3,38 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#671e28" />
+    <meta name="theme-color" content="#a9ac77" />
     <meta name="description" content="Thiệp cưới của Nguyễn Xuân Bộ và Nguyễn Thị Thu Trang" />
     <title>Xuân Bộ &amp; Thu Trang — Thiệp cưới</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <div class="invitation-gate" role="region" aria-label="Bìa thiệp cưới" hidden>
+      <div class="petal-field petal-field--gate" aria-hidden="true"></div>
+      <div class="gate-card">
+        <img class="gate-card__botanical" src="./assets/theme/olive-botanical.png" width="1536" height="1024" alt="" />
+        <span class="gate-card__seal" aria-hidden="true">B<span>&amp;</span>T</span>
+        <p class="gate-card__names"><span data-groom-name>Xuân Bộ</span><i>&amp;</i><span data-bride-name>Thu Trang</span></p>
+        <span class="gate-card__rule" aria-hidden="true"></span>
+        <p class="gate-card__date" data-invitation-date></p>
+        <p class="gate-card__salutation">Thân mời</p>
+        <button id="open-invitation" class="button button--wine gate-card__open" type="button" data-open-cover>Mở thiệp</button>
+      </div>
+    </div>
     <main id="invitation" class="invitation" tabindex="0" aria-label="Thiệp cưới Xuân Bộ và Thu Trang">
       <div id="sheet-stage" class="sheet-stage">
         <div class="sheet sheet--cover" data-sheet="bia-thiep">
           <section id="hero" class="hero" aria-labelledby="hero-title">
+            <div class="petal-field petal-field--hero" aria-hidden="true"></div>
             <p class="eyebrow">Save the Date</p>
-            <button class="hero__envelope" type="button" data-open-cover aria-label="Mở phong bì">
-              <img class="hero__envelope-back" src="./assets/theme/envelope-background.webp" alt="" />
-              <img id="hero-image" class="hero__envelope-photo" src="./assets/photos/real/web/IMG_0211.jpg" alt="" />
-              <img class="hero__envelope-flower" src="./assets/theme/flower2-decoration.webp" alt="" />
-              <img class="hero__envelope-front" src="./assets/theme/envelope-cover.webp" alt="" />
-            </button>
+            <div class="hero__portrait-pair">
+              <div class="hero__portrait hero__portrait--main">
+                <img id="hero-image" src="./assets/photos/real/web/IMG_0211.jpg" alt="Ảnh Xuân Bộ và Thu Trang" width="340" height="450" fetchpriority="high" />
+              </div>
+              <div class="hero__portrait hero__portrait--side">
+                <img id="hero-secondary-image" alt="Ảnh cô dâu Thu Trang" width="225" height="275" decoding="async" />
+              </div>
+            </div>
             <h1 id="hero-title" class="hero__names" tabindex="-1"><span data-groom-name>Xuân Bộ</span><i>&amp;</i><span data-bride-name>Thu Trang</span></h1>
             <time id="opening-date" class="hero__date"></time>
-            <button id="open-invitation" class="button button--wine hero__open" type="button" data-open-cover>Mở thiệp <span aria-hidden="true">⌄</span></button>
+            <a class="hero__next" href="#hai-gia-dinh" data-next-sheet aria-label="Xem thông tin hai gia đình"><span aria-hidden="true"></span></a>
           </section>
-          <div class="opening-burst" aria-hidden="true"></div>
         </div>
 
         <div class="sheet sheet--family" data-sheet="hai-gia-dinh">
           <div class="ceremony-paper">
             <section id="ceremonies" class="ceremonies" aria-labelledby="ceremonies-title">
               <div class="section-heading" data-reveal="title">
-                <h2 id="ceremonies-title" tabindex="-1">Hai gia đình</h2>
+                <h2 id="ceremonies-title" tabindex="-1">Thông tin lễ cưới</h2>
               </div>
               <div class="sheet-botanical sheet-botanical--family" data-reveal="botanical" aria-hidden="true">
-                <img src="./assets/theme/flower2-decoration.webp" alt="" />
+                <img src="./assets/theme/olive-botanical.png" width="1536" height="1024" alt="" loading="lazy" />
               </div>
               <div class="family-grid">
                 <article class="family-card" data-reveal="left">
@@ -119,7 +133,7 @@
                 <h2 id="reception-title">Thông tin tiệc cưới</h2>
               </div>
               <div class="sheet-botanical sheet-botanical--party" data-reveal="botanical" aria-hidden="true">
-                <img src="./assets/theme/flower2-decoration.webp" alt="" />
+                <img src="./assets/theme/olive-botanical.png" width="1536" height="1024" alt="" loading="lazy" />
               </div>
               <div id="reception-date-block" class="date-block date-block--reception" data-reveal></div>
               <details class="countdown-panel" data-reveal="calendar" open>
