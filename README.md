@@ -1,33 +1,33 @@
 # Thiệp cưới Xuân Bộ & Thu Trang
 
-Website thiệp cưới độc lập viết bằng HTML5, CSS3 và Vanilla JavaScript ES modules. Thiệp sử dụng sắc ô liu nhạt, nền đá kem, họa tiết cành ô liu và cánh hoa trôi trên bìa. Nội dung chia trang cho điện thoại.
+Website thiệp cưới độc lập viết bằng HTML, CSS và Vanilla JavaScript. Bìa phong bì ô liu mở ra hai ảnh chân dung trên nền giấy vân đá. Sau bìa, khách cuộn dọc từ thông tin hai gia đình và lịch làm lễ đến album sách 3D, tiệc cưới, RSVP, bản đồ, sổ lưu bút, hộp quà và lời cảm ơn.
 
 ## Chạy bằng VS Code Live Server
 
 1. Mở thư mục này trong VS Code.
 2. Cài extension **Live Server** nếu máy chưa có.
 3. Nhấp phải vào `index.html` → **Open with Live Server**.
-4. Bấm **Mở thiệp** để xem ảnh bìa, rồi vuốt dọc hoặc bấm mũi tên để xem thông tin lễ cưới. Vuốt ngang trên album để lật trang. Thêm `?open=1` để đi thẳng đến phần thông tin hai gia đình.
+4. Bấm **Mở thiệp**, rồi cuộn dọc để đọc. Vuốt ngang trên album để lật từng tờ, hoặc chạm vào ảnh để xem lớn. Thêm `?open=1` vào URL để bỏ qua phong bì, hoặc mở thẳng một mục bằng liên kết như `#lich-lam-le`.
 
 Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond và Be Vietnam Pro được tải từ Google Fonts về `assets/fonts/` kèm giấy phép OFL, để điện thoại dùng font trực tiếp từ máy phục vụ thiệp.
 
 ## Những file chính
 
-- `index.html`: các trang thiệp và hộp thoại album, hộp quà.
-- `style.css`: design system, responsive mobile-first, giấy/hoa/trang trí, dialog và reduced motion.
-- `script.js`: render dữ liệu, album, lightbox, countdown, lịch Google, RSVP, sổ lưu bút, bản đồ và hộp quà.
-- `pager.js`: hiệu ứng tờ thiệp xoay mở, hai ảnh hiện theo nhịp và các trang xuất hiện khi cuộn.
-- `config.js`: toàn bộ dữ liệu thiệp cần thay đổi.
-- `assets/`: ảnh trong manifest và video tham chiếu `assets/video/demo.mp4`. Đoạn 00:09–00:12 là mốc cho hiệu ứng mở thiệp và ảnh trồi lên từ phong bì. Đoạn 00:25–00:30 là mốc cho chuyển ảnh theo phối cảnh 3D.
+- `index.html` chứa cấu trúc thiệp, các mục và hộp thoại album, RSVP, hộp quà.
+- `style.css` định nghĩa màu, kiểu chữ, bố cục, chuyển động và chế độ giảm chuyển động.
+- `pager.js` quản lý trạng thái mở bìa, hiệu ứng khi cuộn và liên kết đến từng mục.
+- `script.js` hiển thị dữ liệu và điều khiển album, lightbox, countdown, lịch, RSVP, bản đồ, sổ lưu bút, nhạc và hộp quà.
+- `album-book.js` tính hình học cho các dải giấy biến dạng theo thao tác lật.
+- `config.js` chứa dữ liệu thiệp. `assets/` chứa ảnh, họa tiết, font và video demo cục bộ.
 
 ## Thay thông tin thiệp
 
 Chỉnh các trường trong `config.js`:
 
 - `groom`, `bride`: tên, cha mẹ và địa chỉ.
-- `events`: tên lễ và ngày âm lịch. Tiệc cưới dùng ngày dạng `YYYY-MM-DD` khi chưa có giờ, Google Calendar sẽ lưu sự kiện cả ngày. Khi có giờ, điền cả `at` và `end` theo ISO với múi giờ `+07:00`.
-- `location`: tiêu đề bản đồ, địa chỉ và tọa độ nếu có. Mặc định bản đồ tìm theo địa chỉ nhà trai.
-- `cover` và `gallery`: ảnh bìa và 14 ảnh album trong `assets/photos/real/`. Thư mục con `web/` chứa bản hiển thị đã thu nhỏ hoặc xoay đúng chiều.
+- `events` lưu ngày giờ, địa điểm mỗi lễ và ngày âm lịch. Tiệc cưới dùng ngày `2027-01-10` khi chưa có giờ, nên Google Calendar lưu sự kiện cả ngày. Khi có giờ, điền `events.reception.at` và `end` theo ISO với múi giờ `+07:00`. Dùng `welcomeAt` cho giờ đón khách nếu có.
+- `location` chứa tên địa điểm, địa chỉ và tọa độ nếu đã xác nhận. Hiện bản đồ tìm theo địa chỉ nhà trai.
+- `cover`, `portraitIndices` và `gallery` chọn ảnh cuối thiệp, hai chân dung và 14 ảnh album từ `assets/photos/real/`. Các chỉ số ảnh bắt đầu từ 0. Thư mục con `web/` chứa ảnh hiển thị đã thu nhỏ hoặc xoay đúng chiều.
 - `audio`: đặt file nhạc của chủ thiệp vào `assets/music/wedding.mp3`, sau đó đổi `enabled` thành `true`.
 - `gift`: đường dẫn ảnh QR chủ thiệp cung cấp. Các thông số `preview` xác định phần ảnh hiện trong hộp quà. Nút **Lưu ảnh QR** tải tệp gốc.
 
@@ -41,18 +41,10 @@ Khách gửi lời chúc ngay trên thiệp. Lời chúc xuất hiện công kha
 
 Khi để trống cả hai trường cấu hình, sổ lưu bút vẫn dùng dữ liệu thử trên trình duyệt đang mở. Các lời chúc thử đã lưu trước đó nằm trên trình duyệt cũ.
 
-## Lưu ý về dữ liệu và chức năng
+## Xác nhận tham dự
 
-- Xác nhận tham dự (RSVP) vẫn lưu bằng `localStorage` trên trình duyệt đang mở.
-- Mỗi form có validate tên/lời chúc, giới hạn ký tự và trạng thái thành công/lỗi inline.
-- Vuốt hoặc dùng mũi tên để lật album sách. Nút phát bật chế độ tự lật khi album nằm trong màn hình. Chạm vào ảnh để xem lớn. Chế độ giảm chuyển động đổi trang tức thì.
-- Bản đồ và nút chỉ đường dùng tọa độ khi được nhập, hoặc tìm theo địa chỉ trong thiệp.
-- Nút thêm lịch tạo URL Google Calendar từ thời gian tiệc trong config, không đổi ngày lịch sử sang tương lai.
-- Nhạc đang tắt. Hộp quà dùng ảnh QR cục bộ, mở bằng nút trên trang cuối. Họa tiết trang trí lấy từ `assets/theme/`.
+Hộp thoại RSVP lưu xác nhận trong `localStorage` của trình duyệt đang mở. Để nhận xác nhận tập trung sau này, có thể triển khai `supabase/rsvp.sql` rồi kết nối form với bảng `rsvps`. Migration tạo bảng có RLS với quyền gửi giới hạn cho khách, và hiện chưa được chạy. Chủ thiệp quản lý dữ liệu từ Dashboard Supabase sau khi tích hợp.
 
-## Đã kiểm tra
+## Kiểm thử cục bộ
 
-- Đã tải thành công 30 asset ảnh trong manifest bằng `download-assets.ps1 -Authorized`.
-- Đã tạo đủ `index.html`, `style.css`, `script.js`, `config.js`, `README.md` và thư mục asset theo spec.
-- Đã kiểm tra tĩnh thứ tự DOM, đường dẫn tương đối, các section, dialog và các nút chính.
-- Đã chạy Chrome qua máy chủ HTTP cục bộ để kiểm tra lướt dọc, vuốt album và mở ảnh QR.
+Khi kiểm thử form, dùng phản hồi Supabase mô phỏng hoặc một dự án thử riêng. Kiểm tra cả nút, bàn phím và thao tác vuốt của album, kiểm tra vị trí cuộn sau khi đóng popup và thử chế độ **Giảm chuyển động** của hệ điều hành. Nhạc hiện tắt theo cấu hình và cần một tệp nhạc do chủ thiệp cung cấp để bật trên bản thật.

@@ -13,7 +13,13 @@ const invitation = $('#invitation');
 const music = $('#music');
 const musicToggle = $('#music-toggle');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-let lastFocusedElement = null;
+let dialogSession = null;
+
+function eventTime(value) {
+  if (!value || isDateOnly(value)) return '';
+  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) return value;
+  return Number.isFinite(Date.parse(value)) ? formatDate(value, { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+}
 
 function setText(selector, value) {
   const element = $(selector);
@@ -68,16 +74,18 @@ function renderText() {
   const directions = new URLSearchParams({ api: '1', destination });
   $('#venue-map').src = 'https://maps.google.com/maps?' + map;
   $('#directions-link').href = 'https://www.google.com/maps/dir/?' + directions;
-  const heroImage = $('#hero-image');
-  setImageFallback(heroImage, 'Ảnh bìa cưới');
-  heroImage.src = wedding.cover;
-  const secondaryImage = $('#hero-secondary-image');
-  setImageFallback(secondaryImage, 'Ảnh cô dâu');
-  secondaryImage.src = wedding.gallery[2] || wedding.cover;
+  for (const [role, selector] of [['groom', '#hero-image'], ['bride', '#hero-secondary-image']]) {
+    const portrait = $(selector);
+    setImageFallback(portrait, portrait.alt);
+    portrait.src = wedding.gallery[wedding.portraitIndices?.[role]] || wedding.cover;
+  }
+  const closingPhoto = $('#thank-you-photo');
+  setImageFallback(closingPhoto, closingPhoto.alt);
+  closingPhoto.src = wedding.cover;
 }
 
 function makeDateBlock(event, className = '') {
-  const time = isDateOnly(event.at) ? '' : formatDate(event.at, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const time = eventTime(event.at);
   const weekday = formatDate(event.at, { weekday: 'long' });
   const month = formatDate(event.at, { month: '2-digit' });
   const year = formatDate(event.at, { year: 'numeric' });
@@ -86,6 +94,7 @@ function makeDateBlock(event, className = '') {
   block.dataset.reveal = '';
   block.innerHTML = `
     <p class="date-block__label"></p>
+    <p class="date-block__venue"></p>
     <p class="date-block__time"></p>
     <div class="date-block__date" aria-label="Ngày sự kiện">
       <span class="date-block__day"></span>
@@ -94,8 +103,7 @@ function makeDateBlock(event, className = '') {
         <span class="date-block__year"></span>
       </div>
     </div>
-    <p class="date-block__lunar"></p>
-    <p class="date-block__venue"></p>`;
+    <p class="date-block__lunar"></p>`;
   $('.date-block__label', block).textContent = event.label;
   $('.date-block__time', block).textContent = time ? time + ' · ' + weekday : weekday;
   $('.date-block__month', block).textContent = `THÁNG ${month}`;
@@ -123,6 +131,21 @@ function renderCeremonies() {
     ? 'Tiệc cưới sẽ diễn ra vào ngày'
     : 'Tiệc cưới sẽ diễn ra vào lúc';
   $('#reception-date-block').replaceWith(dateBlock);
+
+  const reception = wedding.events.reception;
+  const hours = $('#reception-hours');
+  for (const [label, value] of [['Đón khách', reception.welcomeAt], ['Khai tiệc', reception.at]]) {
+    const time = eventTime(value);
+    if (!time) continue;
+    const entry = document.createElement('div');
+    const title = document.createElement('dt');
+    const description = document.createElement('dd');
+    title.textContent = label;
+    description.textContent = time;
+    entry.append(title, description);
+    hours.append(entry);
+  }
+  hours.hidden = !hours.childElementCount;
 }
 
 const cinematicEase = 'cubic-bezier(.22, 1, .36, 1)';
@@ -341,7 +364,7 @@ function renderGallery() {
   function autoplayAllowed() {
     const focused = document.activeElement;
     return total > 1 && inView && !document.hidden && !reducedMotion.matches && !autoPaused
-      && !drag && !turn && !dialog.open
+      && !drag && !turn && !dialogSession
       && (!viewer.contains(focused) || focused === autoplay || !focused.matches(':focus-visible'));
   }
 
@@ -427,7 +450,7 @@ function renderGallery() {
       if (dialog.open) syncLightbox(direction);
     } else {
       startTurn(next, direction);
-      settleTurn(true, manual ? 720 : 920);
+      settleTurn(true, manual ? 820 : 920);
     }
     refreshMotion();
   }
@@ -472,7 +495,7 @@ function renderGallery() {
     old.setAttribute('aria-hidden', 'true');
     lightboxPhoto.append(old);
     displayLightbox(index);
-    const timing = { duration: 390, easing: cinematicEase, fill: 'both' };
+    const timing = { duration: 250, easing: cinematicEase, fill: 'both' };
     const enter = lightboxImage.animate([
       { opacity: 0, transform: 'translateX(' + direction * 14 + 'px)' },
       { opacity: 1, transform: 'translateX(0)' }
@@ -489,8 +512,7 @@ function renderGallery() {
 
   function galleryPhotoRect() {
     const rect = photoRect(bookImage, bookImage, false);
-    const view = invitation.getBoundingClientRect();
-    return rect && rect.top < view.bottom && rect.top + rect.height > view.top ? rect : null;
+    return rect && rect.top < window.innerHeight && rect.top + rect.height > 0 ? rect : null;
   }
 
   function clearFlight() {
@@ -506,7 +528,7 @@ function renderGallery() {
 
   function animateLightbox(from, to, image, leaving) {
     if (!canAnimate || reducedMotion.matches) return Promise.resolve();
-    const timing = { duration: 500, easing: cinematicEase, fill: 'both' };
+    const timing = { duration: 270, easing: cinematicEase, fill: 'both' };
     let clone;
     let animation;
     if (from && to) {
@@ -547,7 +569,7 @@ function renderGallery() {
     if ((suppressClick && event.detail !== 0) || turn || dialog.open) return;
     const source = galleryPhotoRect();
     resetClock(true);
-    openDialog(dialog);
+    if (!openDialog(dialog, photoButton)) return;
     syncLightbox();
     const destination = photoRect(lightboxPhoto, bookImage, true);
     animateLightbox(source, destination, bookImage, false);
@@ -621,7 +643,7 @@ function renderGallery() {
 
   function endDrag(event) {
     if (!drag || event.pointerId !== drag.id) return;
-    const { active, dx, direction, velocity, lastTime, width } = drag;
+    const { active, dx, direction, velocity, lastTime } = drag;
     const flick = event.timeStamp - lastTime < 85 ? velocity * 85 : 0;
     if (dragDirty) renderDrag();
     suppressClick = active;
@@ -632,7 +654,8 @@ function renderGallery() {
       return;
     }
     const travel = -(dx + flick) * direction;
-    const commit = event.type === 'pointerup' && -dx * direction >= 18 && travel > Math.max(29, width * .27);
+    const commit = event.type === 'pointerup' && -dx * direction >= 32
+      && travel >= Math.max(50, stage.clientWidth * .12);
     resetClock(true);
     if (turn) settleTurn(commit, commit ? 340 + (1 - turn.progress) * 200 : 390);
     else if (commit) select(current + direction, { direction });
@@ -654,19 +677,19 @@ function renderGallery() {
     $(selector).addEventListener('click', () => select(current + direction, { direction }));
   }
 
-  const lightboxViewer = $('.lightbox-viewer', dialog);
-  let touchStart;
-  lightboxViewer.addEventListener('touchstart', (event) => {
-    touchStart = event.touches.length === 1 ? event.changedTouches[0] : null;
-  }, { passive: true });
-  lightboxViewer.addEventListener('touchend', (event) => {
-    if (!touchStart) return;
-    const touch = event.changedTouches[0];
-    const dx = touch.clientX - touchStart.clientX;
-    if (Math.abs(dx) > Math.max(40, Math.abs(touch.clientY - touchStart.clientY))) select(current + (dx < 0 ? 1 : -1));
-    touchStart = null;
-  }, { passive: true });
-  lightboxViewer.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
+  let lightboxDrag;
+  lightboxPhoto.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    lightboxDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    lightboxPhoto.setPointerCapture(event.pointerId);
+  });
+  lightboxPhoto.addEventListener('pointerup', (event) => {
+    if (event.pointerId !== lightboxDrag?.id) return;
+    const dx = event.clientX - lightboxDrag.x;
+    if (Math.abs(dx) > Math.max(45, Math.abs(event.clientY - lightboxDrag.y))) select(current + (dx < 0 ? 1 : -1));
+    lightboxDrag = null;
+  });
+  lightboxPhoto.addEventListener('lostpointercapture', () => { lightboxDrag = null; });
 
   const useArrows = (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -683,7 +706,7 @@ function renderGallery() {
       if (entry.isIntersecting) preloadNearby(current);
       if (!inView && move) finishTurn(move.end === 1);
       refreshMotion();
-    }, { root: invitation, threshold: [0, .48] }).observe(stage);
+    }, { threshold: [0, .48] }).observe(stage);
 
     const thumbObserver = new IntersectionObserver((entries) => {
       for (const { isIntersecting, target } of entries) {
@@ -779,7 +802,8 @@ function renderCalendar() {
     dates = reception.replaceAll('-', '') + '/' + nextDay.toISOString().slice(0, 10).replaceAll('-', '');
   } else {
     const toCalendarTime = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    dates = toCalendarTime(start) + '/' + toCalendarTime(new Date(end));
+    const eventEnd = new Date(end);
+    dates = toCalendarTime(start) + '/' + toCalendarTime(eventEnd >= start ? eventEnd : start);
   }
   const couple = wedding.groom.shortName + ' & ' + wedding.bride.shortName;
   const params = new URLSearchParams({
@@ -789,46 +813,48 @@ function renderCalendar() {
     ctz: wedding.timezone,
     details: 'Thiệp cưới ' + couple
   });
-  if (venue) params.set('location', venue);
+  params.set('location', venue || wedding.location.label || wedding.groom.address);
   $('#calendar-link').href = `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function updateCountdown() {
+function startCountdown() {
   const reception = wedding.events.reception.at;
   const allDay = isDateOnly(reception);
   const target = Date.parse(allDay ? reception + 'T00:00:00+07:00' : reception);
-  const now = Date.now();
-  const remaining = Math.max(0, target - now);
-  const isWeddingDay = allDay && now >= target && now < target + 86400000;
-  const panel = $('.countdown-panel');
-  if (!remaining) {
-    if (!panel.classList.contains('is-past')) panel.open = false;
-    panel.classList.add('is-past');
-    setText('#countdown-label', isWeddingDay ? 'Hôm nay là ngày tiệc cưới' : 'Ngày vui đã diễn ra');
-  } else if (allDay && $('#countdown-label').textContent !== 'Đếm ngược đến ngày tiệc') {
-    setText('#countdown-label', 'Đếm ngược đến ngày tiệc');
-  }
-  const totalSeconds = Math.floor(remaining / 1000);
-  const values = [
-    Math.floor(totalSeconds / 86400),
-    Math.floor((totalSeconds % 86400) / 3600),
-    Math.floor((totalSeconds % 3600) / 60),
-    totalSeconds % 60
-  ];
-  const labels = ['Ngày', 'Giờ', 'Phút', 'Giây'];
   const countdown = $('#countdown');
-  countdown.replaceChildren(...values.map((value, index) => {
+  const panel = $('.countdown-panel');
+  const numbers = ['Ngày', 'Giờ', 'Phút', 'Giây'].map((label) => {
     const item = document.createElement('span');
     item.className = 'countdown__item';
-    item.innerHTML = `<b class="countdown__value"></b><small class="countdown__label"></small>`;
-    $('.countdown__value', item).textContent = pad(value);
-    $('.countdown__label', item).textContent = labels[index];
-    return item;
-  }));
-  const countdownMessage = isWeddingDay ? 'Cảm ơn bạn đã đến chung vui.'
-    : 'Ngày vui đã diễn ra — cảm ơn bạn đã cùng lưu giữ kỷ niệm này.';
-  setText('#countdown-message', remaining === 0 ? countdownMessage : '');
-  return remaining > 0;
+    const value = document.createElement('b');
+    value.className = 'countdown__value';
+    const caption = document.createElement('small');
+    caption.className = 'countdown__label';
+    caption.textContent = label;
+    item.append(value, caption);
+    countdown.append(item);
+    return value;
+  });
+  let timer;
+  function update() {
+    const now = Date.now();
+    const diff = Math.max(0, target - now);
+    const seconds = Math.floor(diff / 1000);
+    const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
+    values.forEach((value, index) => {
+      const next = index ? pad(value) : String(value);
+      if (numbers[index].textContent !== next) numbers[index].textContent = next;
+    });
+    if (diff !== 0) return true;
+    const today = allDay && now < target + 86400000;
+    panel.classList.add('is-past');
+    setText('#countdown-label', today ? 'Hôm nay là ngày tiệc cưới' : 'Ngày vui đã diễn ra');
+    setText('#countdown-message', today ? 'Cảm ơn bạn đã đến chung vui.' : 'Cảm ơn bạn đã cùng lưu giữ kỷ niệm này.');
+    clearInterval(timer);
+    return false;
+  }
+  setText('#countdown-label', allDay ? 'Đếm ngược đến ngày tiệc' : 'Đếm ngược đến giờ tiệc');
+  if (update()) timer = window.setInterval(update, 1000);
 }
 
 function getStored(key, fallback) {
@@ -842,12 +868,14 @@ function setStored(key, value) {
 function wireRsvp() {
   const form = $('#rsvp-form');
   const status = $('#rsvp-status');
+  const trigger = $('#rsvp-open');
+  const dialog = $('#rsvp-dialog');
+  trigger.addEventListener('click', () => openDialog(dialog, trigger));
   const saved = getStored(`${wedding.storage.key}:rsvp`, null);
   if (saved) {
     $('#rsvp-name').value = saved.name || '';
-    const radio = $(`input[name="attendance"][value="${saved.attendance}"]`);
-    if (radio) radio.checked = true;
-    status.textContent = `Bạn đã lưu xác nhận thử nghiệm lúc ${new Date(saved.timestamp).toLocaleString(wedding.locale)} trên trình duyệt này.`;
+    form.elements.attendance.value = saved.attendance || '';
+    status.textContent = 'Xác nhận của bạn đã được lưu trên trình duyệt này.';
   }
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -855,13 +883,14 @@ function wireRsvp() {
     const data = new FormData(form);
     const name = String(data.get('name') || '').trim();
     const attendance = data.get('attendance');
-    if (!name || name.length > 80 || !attendance) {
+    if (!name || name.length > 80 || !['attending', 'declined'].includes(attendance)) {
       status.className = 'form-status is-error';
       status.textContent = 'Vui lòng nhập tên và chọn một phương án tham dự.';
       return;
     }
     const savedOk = setStored(`${wedding.storage.key}:rsvp`, { name, attendance, timestamp: new Date().toISOString() });
-    status.textContent = savedOk ? 'Đã lưu xác nhận trên trình duyệt này (bản thử nghiệm). Cảm ơn bạn!' : 'Không thể lưu trên trình duyệt này. Bạn hãy thử lại sau.';
+    status.classList.toggle('is-error', !savedOk);
+    status.textContent = savedOk ? 'Đã lưu xác nhận trên trình duyệt này. Cảm ơn bạn!' : 'Không thể lưu trên trình duyệt này. Bạn hãy thử lại sau.';
   });
 }
 
@@ -997,69 +1026,127 @@ function wireGuestbook() {
 
 function renderGift() {
   const minis = $('#gift-minis');
-  wedding.theme.giftMini.forEach((src) => {
+  const trigger = $('#gift-open');
+  const dialog = $('#gift-dialog');
+  const placements = [[12, 14, 11, -17, 1], [77, 8, 13, 14, 1], [7, 47, 9, -14, 1], [84, 45, 9, 16, 1], [16, 68, 12, 13, 3], [28, 77, 9, -12, 3], [71, 73, 11, -12, 3]];
+  wedding.theme.giftMini.forEach((src, index) => {
+    const [x, y, width, angle, layer] = placements[index % placements.length];
     const image = document.createElement('img');
     image.className = 'gift-mini';
     image.alt = '';
     image.loading = 'lazy';
     image.setAttribute('aria-hidden', 'true');
+    image.style.setProperty('--gift-x', `${x}%`);
+    image.style.setProperty('--gift-y', `${y}%`);
+    image.style.setProperty('--gift-width', `${width}%`);
+    image.style.setProperty('--gift-angle', `${angle}deg`);
+    image.style.setProperty('--gift-layer', layer);
     image.onerror = () => image.remove();
     image.src = src;
     minis.append(image);
   });
-  $('#gift-open').addEventListener('click', () => {
-    const content = $('#gift-dialog-content');
-    const { enabled, qr, recipient, preview } = wedding.gift;
-    content.replaceChildren();
-    if (!enabled || !qr) {
-      const message = document.createElement('p');
-      message.textContent = 'Hộp quà chưa có mã QR.';
-      content.append(message);
-      openDialog($('#gift-dialog'));
-      return;
-    }
-    const frame = document.createElement('div');
-    frame.className = 'gift-qr';
-    const image = document.createElement('img');
-    image.alt = recipient ? 'Mã QR mừng cưới của ' + recipient : 'Mã QR mừng cưới';
-    image.addEventListener('load', () => {
-      if (!preview || image.naturalWidth < preview.x + preview.width || image.naturalHeight < preview.y + preview.height) return;
-      frame.style.aspectRatio = preview.width + ' / ' + preview.height;
-      image.style.width = image.naturalWidth / preview.width * 100 + '%';
-      image.style.left = -preview.x / preview.width * 100 + '%';
-      image.style.top = -preview.y / preview.height * 100 + '%';
-      frame.classList.add('is-cropped');
+  const { enabled, qr, recipient, bank, account, preview } = wedding.gift;
+  const content = $('#gift-dialog-content');
+  const details = document.createElement('dl');
+  details.className = 'gift-details';
+  for (const [label, value] of [['Người nhận', recipient], ['Ngân hàng', bank], ['Số tài khoản', account]]) {
+    if (!value) continue;
+    const row = document.createElement('div');
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    term.textContent = label;
+    description.textContent = value;
+    row.append(term, description);
+    details.append(row);
+  }
+  const status = document.createElement('p');
+  status.className = 'gift-status';
+  status.setAttribute('aria-live', 'polite');
+  if (!enabled || !qr) {
+    trigger.hidden = true;
+    return;
+  }
+  const frame = document.createElement('div');
+  frame.className = 'gift-qr';
+  const image = document.createElement('img');
+  image.alt = recipient ? 'Mã QR mừng cưới của ' + recipient : 'Mã QR mừng cưới';
+  image.addEventListener('load', () => {
+    frame.hidden = false;
+    if (!preview || image.naturalWidth < preview.x + preview.width || image.naturalHeight < preview.y + preview.height) return;
+    // The preview removes the exterior of the original screenshot while keeping the complete QR and its margins.
+    frame.style.aspectRatio = `${preview.width} / ${preview.height}`;
+    image.style.width = `${image.naturalWidth / preview.width * 100}%`;
+    image.style.left = `${-preview.x / preview.width * 100}%`;
+    image.style.top = `${-preview.y / preview.height * 100}%`;
+    frame.classList.add('is-cropped');
+  });
+  image.addEventListener('error', () => {
+    frame.hidden = true;
+    status.textContent = 'Ảnh QR chưa tải được. Bạn thử mở lại hộp quà nhé.';
+    image.removeAttribute('src');
+  });
+  frame.append(image);
+
+  const actions = document.createElement('div');
+  actions.className = 'gift-dialog-actions';
+  if (account) {
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'button button--wine';
+    copy.textContent = 'Sao chép số tài khoản';
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(account);
+        status.textContent = 'Đã sao chép số tài khoản.';
+      } catch {
+        const value = details.lastElementChild.lastElementChild;
+        const range = document.createRange();
+        range.selectNodeContents(value);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = 'Giữ hoặc nhấn Ctrl+C để sao chép số tài khoản đã chọn.';
+      }
     });
-    const download = document.createElement('a');
-    download.className = 'button button--outline';
-    download.href = qr;
-    download.download = 'qr-mung-cuoi' + (qr.match(/\.[a-z0-9]+$/i)?.[0] || '.jpg');
-    download.textContent = 'Lưu ảnh QR';
-    image.addEventListener('error', () => {
-      const message = document.createElement('p');
-      message.textContent = 'Ảnh QR chưa tải được. Bạn thử tải lại thiệp nhé.';
-      content.replaceChildren(message);
-    }, { once: true });
-    frame.append(image);
-    content.append(frame, download);
-    image.src = qr;
-    openDialog($('#gift-dialog'));
+    actions.append(copy);
+  }
+  const download = document.createElement('a');
+  download.className = 'button button--outline';
+  download.href = qr;
+  download.download = 'qr-mung-cuoi' + (qr.match(/\.[a-z0-9]+$/i)?.[0] || '.jpg');
+  download.textContent = 'Lưu ảnh QR';
+  actions.append(download);
+  content.append(details, frame, actions, status);
+  trigger.addEventListener('click', () => {
+    if (!openDialog(dialog, trigger)) return;
+    status.textContent = '';
+    if (!image.hasAttribute('src')) image.src = qr;
   });
 }
 
-function openDialog(dialog) {
-  lastFocusedElement = document.activeElement;
+function openDialog(dialog, trigger = document.activeElement) {
+  if (dialogSession) return false;
+  dialogSession = { dialog, trigger, scroll: window.scrollY };
+  document.body.classList.add('is-locked');
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
-  document.body.classList.add('is-locked');
-  $('.dialog-close', dialog)?.focus();
+  $('.dialog-close', dialog)?.focus({ preventScroll: true });
+  return true;
+}
+
+function restoreDialog(dialog) {
+  if (dialogSession?.dialog !== dialog) return;
+  const { trigger, scroll } = dialogSession;
+  dialogSession = null;
+  document.body.classList.remove('is-locked');
+  window.scrollTo({ top: scroll, behavior: 'instant' });
+  trigger?.focus({ preventScroll: true });
 }
 
 function closeDialog(dialog) {
   if (dialog.open && typeof dialog.close === 'function') dialog.close();
   else dialog.removeAttribute('open');
-  document.body.classList.remove('is-locked');
-  lastFocusedElement?.focus({ preventScroll: true });
+  restoreDialog(dialog);
 }
 
 function wireDialogs(closeGallery) {
@@ -1068,9 +1155,11 @@ function wireDialogs(closeGallery) {
     $('.dialog-close', dialog).addEventListener('click', close);
     dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
     dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+    dialog.addEventListener('close', () => restoreDialog(dialog));
     dialog.addEventListener('keydown', (event) => {
       if (event.key !== 'Tab') return;
-      const focusable = $$('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', dialog);
+      const focusable = $$('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', dialog)
+        .filter((element) => element.getClientRects().length);
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -1092,16 +1181,20 @@ function wireAudio() {
   const setState = (playing) => {
     musicToggle.setAttribute('aria-pressed', String(playing));
     musicToggle.setAttribute('aria-label', playing ? 'Tắt nhạc' : 'Bật nhạc');
-    musicToggle.textContent = playing ? '♫' : '♪';
+    musicToggle.textContent = playing ? '♫' : '♩';
   };
   const play = async () => {
-    try { await music.play(); setState(true); } catch { setState(false); }
+    try { await music.play(); } catch { setState(false); }
   };
   musicToggle.addEventListener('click', () => {
     if (music.paused) play();
-    else { music.pause(); setState(false); }
+    else music.pause();
   });
+  music.addEventListener('play', () => setState(true));
+  music.addEventListener('pause', () => setState(false));
   music.addEventListener('ended', () => setState(false));
+  music.addEventListener('error', () => setState(false));
+  setState(!music.paused);
   let opened = false;
   return () => {
     if (opened) return;
@@ -1115,11 +1208,7 @@ function init() {
   renderCeremonies();
   const closeGallery = renderGallery();
   renderCalendar();
-  if (updateCountdown()) {
-    const timer = window.setInterval(() => {
-      if (!updateCountdown()) window.clearInterval(timer);
-    }, 1000);
-  }
+  startCountdown();
   wireRsvp();
   wireGuestbook();
   renderGift();

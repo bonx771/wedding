@@ -32,11 +32,13 @@ export const wedding = {
     reception: {
       label: 'Tiệc cưới',
       at: '2027-01-10',
+      welcomeAt: null,
       lunar: '03 tháng 12 năm Bính Ngọ'
     }
   },
   location: { title: 'Địa điểm lễ thành hôn' },
   cover: photoDirectory + coverPhoto,
+  portraitIndices: { groom: 0, bride: 2 },
   albumTablePhotos: { back: 12, middle: 3, front: 10 },
   albumScene: photoDirectory + 'xY45EXH-R7lA3BPNjDvCeUgr13ZQ6u88GA3v6N5b_VcI-TqerTnDEOWj4LLopYWVuN8yNDXxOSMgbvs2H5UDXRKCtfTL9tFSTWzNvevNLSlueJc95cN7uvlK1zOem1TU0oePn4leMl7y8zqer2HzJWoVzbAoOXBCMEVpw_VvqSf4LLEBxejzU3Ugr_prrxY2.jpg',
   gallery: [
@@ -59,8 +61,10 @@ export const wedding = {
   gift: {
     enabled: true,
     recipient: 'Nguyễn Xuân Bộ',
+    bank: 'MB Bank',
+    account: '0393135118',
     qr: photoDirectory + '1796282526932_2080043049022677307_6732053289227653259_84a72bb9d03a8fbe4a0c209ee2abeff3.jpg',
-    preview: { x: 145, y: 374, width: 880, height: 1120 }
+    preview: { x: 160, y: 564, width: 850, height: 850 }
   },
   storage: { mode: 'local', key: 'wedding-xuan-bo-thu-trang-v1' },
   guestbook: {
