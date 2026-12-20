@@ -1,5 +1,5 @@
 import { wedding } from './config.js';
-import { wirePages } from './pager.js';
+import { wireInvitation } from './pager.js';
 import { fitAlbumBook, paintAlbumLeaf, positionTableArt } from './album-book.js';
 import { connectGuestbook, createWishId } from './guestbook-store.js';
 
@@ -34,6 +34,19 @@ function setImageFallback(image, label) {
   };
 }
 
+function whenNearViewport(element, start) {
+  if (!('IntersectionObserver' in window)) {
+    start();
+    return;
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    start();
+  }, { rootMargin: '260px 0px' });
+  observer.observe(element);
+}
+
 function renderText() {
   document.title = wedding.groom.shortName + ' & ' + wedding.bride.shortName + ' — Thiệp cưới';
   $('meta[name="description"]').content = 'Thiệp cưới của ' + wedding.groom.fullName + ' và ' + wedding.bride.fullName;
@@ -65,23 +78,55 @@ function renderText() {
   }
   setText('#groom-full-name', wedding.groom.fullName);
   setText('#bride-full-name', wedding.bride.fullName);
-  const { label, title, lat, lng } = wedding.location;
-  const address = label || wedding.groom.address;
-  const destination = Number.isFinite(lat) && Number.isFinite(lng) ? lat + ',' + lng : address;
-  setText('#venue-title', title || 'Địa điểm lễ thành hôn');
-  setText('#venue-address', address);
-  const map = new URLSearchParams({ q: destination, z: '15', output: 'embed' });
-  const directions = new URLSearchParams({ api: '1', destination });
-  $('#venue-map').src = 'https://maps.google.com/maps?' + map;
-  $('#directions-link').href = 'https://www.google.com/maps/dir/?' + directions;
   for (const [role, selector] of [['groom', '#hero-image'], ['bride', '#hero-secondary-image']]) {
     const portrait = $(selector);
     setImageFallback(portrait, portrait.alt);
-    portrait.src = wedding.gallery[wedding.portraitIndices?.[role]] || wedding.cover;
+    portrait.src = wedding.portraits?.[role] || wedding.gallery[wedding.portraitIndices?.[role]] || wedding.cover;
   }
   const closingPhoto = $('#thank-you-photo');
   setImageFallback(closingPhoto, closingPhoto.alt);
   closingPhoto.src = wedding.cover;
+}
+
+function wireVenue() {
+  const choices = $$('[data-venue-choice]');
+  const map = $('#venue-map');
+  const directions = $('#directions-link');
+  let selected;
+  let mapSource;
+
+  function select(choice) {
+    if (choice === selected) return;
+    selected = choice;
+    const side = choice.dataset.venueChoice;
+    const name = choice.textContent.trim();
+    const { lat, lng } = wedding.location[side];
+    const destination = `${lat},${lng}`;
+    const mapParams = new URLSearchParams({ q: destination, z: '17', output: 'embed', hl: 'vi' });
+    const directionsParams = new URLSearchParams({ api: '1', destination });
+    choices.forEach((button) => button.setAttribute('aria-pressed', String(button === choice)));
+    setText('#venue-map-label', name);
+    setText('#venue-address', wedding[side].address);
+    map.title = 'Bản đồ ' + name;
+    mapSource = 'https://maps.google.com/maps?' + mapParams;
+    if (map.hasAttribute('src')) map.src = mapSource;
+    directions.href = 'https://www.google.com/maps/dir/?' + directionsParams;
+    directions.setAttribute('aria-label', 'Chỉ đường đến ' + name + ' bằng Google Maps');
+  }
+
+  for (const choice of choices) {
+    choice.addEventListener('click', () => select(choice));
+    const shortcut = $(`[data-venue-shortcut="${choice.dataset.venueChoice}"]`);
+    shortcut.addEventListener('click', () => select(choice));
+  }
+  function selectFromHash() {
+    const choice = choices.find((button) => location.hash === '#' + button.id);
+    if (choice) select(choice);
+  }
+  window.addEventListener('hashchange', selectFromHash);
+  selectFromHash();
+  if (!selected) select(choices[0]);
+  whenNearViewport(map, () => { map.src = mapSource; });
 }
 
 function makeDateBlock(event, className = '') {
@@ -117,14 +162,21 @@ function makeDateBlock(event, className = '') {
 function renderCeremonies() {
   const list = $('#ceremony-list');
   list.replaceChildren();
-  [wedding.events.brideCeremony, wedding.events.groomCeremony].forEach((event, index) => {
+  for (const [side, event, reveal] of [['bride', wedding.events.brideCeremony, 'left'], ['groom', wedding.events.groomCeremony, 'right']]) {
     const wrapper = document.createElement('article');
     wrapper.className = 'ceremony-item';
     const block = makeDateBlock(event);
-    block.dataset.reveal = index === 0 ? 'left' : 'right';
+    block.dataset.reveal = reveal;
+    const choice = $(`[data-venue-choice="${side}"]`);
+    const shortcut = document.createElement('a');
+    shortcut.className = 'venue-shortcut';
+    shortcut.dataset.venueShortcut = side;
+    shortcut.href = '#' + choice.id;
+    shortcut.textContent = 'Xem bản đồ ' + choice.textContent.trim();
+    block.append(shortcut);
     wrapper.append(block);
     list.append(wrapper);
-  });
+  }
   const dateBlock = makeDateBlock(wedding.events.reception, 'date-block--reception');
   dateBlock.id = 'reception-date-block';
   $('.date-block__label', dateBlock).textContent = isDateOnly(wedding.events.reception.at)
@@ -813,7 +865,7 @@ function renderCalendar() {
     ctz: wedding.timezone,
     details: 'Thiệp cưới ' + couple
   });
-  params.set('location', venue || wedding.location.label || wedding.groom.address);
+  params.set('location', venue || wedding.groom.address);
   $('#calendar-link').href = `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
@@ -972,8 +1024,10 @@ function wireGuestbook() {
       return;
     }
     renderWishes([], 'Đang tải lời chúc…');
-    refreshWishes();
-    window.addEventListener('focus', refreshWishes);
+    whenNearViewport(form, () => {
+      refreshWishes();
+      window.addEventListener('focus', refreshWishes);
+    });
   } else {
     renderWishes(getStored(storageKey, []).slice().reverse());
   }
@@ -1045,8 +1099,26 @@ function renderGift() {
     image.src = src;
     minis.append(image);
   });
-  const { enabled, qr, recipient, bank, account, preview } = wedding.gift;
-  const content = $('#gift-dialog-content');
+  const { enabled, recipients = [{ ...wedding.gift, side: 'groom' }] } = wedding.gift;
+  const cards = enabled ? recipients.filter(({ qr }) => qr).map(makeGiftCard) : [];
+  if (!cards.length) {
+    trigger.hidden = true;
+    return;
+  }
+  $('#gift-dialog-content').append(...cards.map(({ card }) => card));
+  trigger.addEventListener('click', () => {
+    if (!openDialog(dialog, trigger)) return;
+    dialog.scrollTop = 0;
+    cards.forEach(({ show }) => show());
+  });
+}
+
+function makeGiftCard({ side, qr, bank, account, preview, recipient = wedding[side].fullName }) {
+  const role = side === 'bride' ? 'Cô dâu' : 'Chú rể';
+  const card = document.createElement('article');
+  card.className = 'gift-recipient';
+  const heading = document.createElement('h3');
+  heading.textContent = role;
   const details = document.createElement('dl');
   details.className = 'gift-details';
   for (const [label, value] of [['Người nhận', recipient], ['Ngân hàng', bank], ['Số tài khoản', account]]) {
@@ -1062,14 +1134,10 @@ function renderGift() {
   const status = document.createElement('p');
   status.className = 'gift-status';
   status.setAttribute('aria-live', 'polite');
-  if (!enabled || !qr) {
-    trigger.hidden = true;
-    return;
-  }
   const frame = document.createElement('div');
   frame.className = 'gift-qr';
   const image = document.createElement('img');
-  image.alt = recipient ? 'Mã QR mừng cưới của ' + recipient : 'Mã QR mừng cưới';
+  image.alt = 'Mã QR mừng cưới của ' + recipient;
   image.addEventListener('load', () => {
     frame.hidden = false;
     if (!preview || image.naturalWidth < preview.x + preview.width || image.naturalHeight < preview.y + preview.height) return;
@@ -1094,6 +1162,7 @@ function renderGift() {
     copy.type = 'button';
     copy.className = 'button button--wine';
     copy.textContent = 'Sao chép số tài khoản';
+    copy.setAttribute('aria-label', 'Sao chép số tài khoản của ' + recipient);
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(account);
@@ -1113,15 +1182,19 @@ function renderGift() {
   const download = document.createElement('a');
   download.className = 'button button--outline';
   download.href = qr;
-  download.download = 'qr-mung-cuoi' + (qr.match(/\.[a-z0-9]+$/i)?.[0] || '.jpg');
+  const filename = side === 'bride' ? 'qr-mung-cuoi-co-dau' : 'qr-mung-cuoi-chu-re';
+  download.download = filename + (qr.match(/\.[a-z0-9]+$/i)?.[0] || '.jpg');
   download.textContent = 'Lưu ảnh QR';
+  download.setAttribute('aria-label', 'Lưu ảnh QR của ' + recipient);
   actions.append(download);
-  content.append(details, frame, actions, status);
-  trigger.addEventListener('click', () => {
-    if (!openDialog(dialog, trigger)) return;
-    status.textContent = '';
-    if (!image.hasAttribute('src')) image.src = qr;
-  });
+  card.append(heading, details, frame, actions, status);
+  return {
+    card,
+    show() {
+      status.textContent = '';
+      if (!image.hasAttribute('src')) image.src = qr;
+    }
+  };
 }
 
 function openDialog(dialog, trigger = document.activeElement) {
@@ -1206,15 +1279,17 @@ function wireAudio() {
 function init() {
   renderText();
   renderCeremonies();
-  const closeGallery = renderGallery();
+  wireVenue();
+  let closeGallery;
+  whenNearViewport($('#gallery-stage'), () => { closeGallery = renderGallery(); });
   renderCalendar();
   startCountdown();
   wireRsvp();
   wireGuestbook();
   renderGift();
-  wireDialogs(closeGallery);
+  wireDialogs(() => closeGallery?.());
   const playMusic = wireAudio();
-  wirePages(invitation, { playMusic, reducedMotion });
+  wireInvitation(invitation, { playMusic, reducedMotion });
 }
 
 init();

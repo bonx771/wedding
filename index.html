@@ -6,17 +6,18 @@
     <meta name="theme-color" content="#858b62" />
     <meta name="description" content="Thiệp cưới của Nguyễn Xuân Bộ và Nguyễn Thị Thu Trang" />
     <title>Xuân Bộ &amp; Thu Trang — Thiệp cưới</title>
-    <link rel="preload" href="./assets/theme/ivory-onyx.png" as="image" />
-    <link rel="preload" href="./assets/fonts/GreatVibes-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="./assets/theme/ivory-onyx.webp" as="image" />
+    <link rel="preload" href="./assets/fonts/GreatVibes-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="modulepreload" href="./script.js" />
   </head>
-  <body>
-    <div id="invitation-gate" class="invitation-gate" role="region" aria-label="Bìa thiệp cưới" hidden>
+  <body class="is-gated">
+    <div id="invitation-gate" class="invitation-gate" role="region" aria-label="Bìa thiệp cưới">
       <div class="petal-field petal-field--gate" aria-hidden="true"></div>
       <div class="gate-stationery">
         <div class="gate-envelope decorative-element" aria-hidden="true"></div>
         <article class="gate-card">
-          <img class="gate-card__botanical decorative-element" src="./assets/theme/olive-botanical.png" width="1536" height="1024" alt="" />
+          <img class="gate-card__botanical decorative-element" src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" decoding="async" />
           <span class="gate-card__seal" aria-hidden="true">B<span>&amp;</span>T</span>
           <p class="gate-card__names"><span data-groom-name>Xuân Bộ</span><i>&amp;</i><span data-bride-name>Thu Trang</span></p>
           <span class="gate-card__rule" aria-hidden="true"></span>
@@ -26,207 +27,197 @@
         </article>
       </div>
     </div>
-    <main id="invitation" class="invitation" tabindex="0" aria-label="Thiệp cưới Xuân Bộ và Thu Trang">
-      <div id="sheet-stage" class="sheet-stage">
-        <div class="sheet sheet--cover" data-sheet="bia-thiep">
-          <section id="hero" class="hero" aria-labelledby="hero-title">
-            <div class="petal-field petal-field--hero" aria-hidden="true"></div>
-            <h1 id="hero-title" class="hero__heading" tabindex="-1">Save the Date</h1>
-            <div class="hero__portrait-pair">
-              <figure class="hero__portrait hero__portrait--groom">
-                <div class="portrait-frame">
-                  <div class="portrait-crop"><img id="hero-image" alt="Chân dung chú rể Xuân Bộ" width="300" height="400" fetchpriority="high" /></div>
-                </div>
-                <figcaption><span class="portrait-role">Chú rể</span><span class="portrait-name" data-groom-name>Xuân Bộ</span></figcaption>
-              </figure>
-              <figure class="hero__portrait hero__portrait--bride">
-                <div class="portrait-frame"><img id="hero-secondary-image" alt="Chân dung cô dâu Thu Trang" width="300" height="400" decoding="async" /></div>
-                <figcaption><span class="portrait-role">Cô dâu</span><span class="portrait-name" data-bride-name>Thu Trang</span></figcaption>
-              </figure>
+    <main id="invitation" class="invitation" tabindex="0" aria-label="Thiệp cưới Xuân Bộ và Thu Trang" inert>
+      <section id="hero" data-anchor="bia-thiep" class="hero" aria-labelledby="hero-title">
+        <div class="petal-field petal-field--hero" aria-hidden="true"></div>
+        <h1 id="hero-title" class="hero__heading" tabindex="-1">Save the Date</h1>
+        <div class="hero__portrait-pair">
+          <figure class="hero__portrait hero__portrait--groom">
+            <div class="portrait-frame">
+              <div class="portrait-crop"><img id="hero-image" alt="Chân dung chú rể Xuân Bộ" width="300" height="400" decoding="async" fetchpriority="low" /></div>
             </div>
-            <time id="opening-date" class="hero__date"></time>
-            <a class="hero__next" href="#hai-gia-dinh" data-next-sheet aria-label="Xem thông tin hai gia đình"><span aria-hidden="true"></span></a>
-          </section>
+            <figcaption><span class="portrait-role">Chú rể</span><span class="portrait-name" data-groom-name>Xuân Bộ</span></figcaption>
+          </figure>
+          <figure class="hero__portrait hero__portrait--bride">
+            <div class="portrait-frame"><img id="hero-secondary-image" alt="Chân dung cô dâu Thu Trang" width="300" height="400" decoding="async" fetchpriority="low" /></div>
+            <figcaption><span class="portrait-role">Cô dâu</span><span class="portrait-name" data-bride-name>Thu Trang</span></figcaption>
+          </figure>
         </div>
+        <time id="opening-date" class="hero__date"></time>
+      </section>
 
-        <div class="sheet sheet--family" data-sheet="hai-gia-dinh">
-          <div class="ceremony-paper">
-            <section id="ceremonies" class="ceremonies" aria-labelledby="ceremonies-title">
-              <div class="section-heading" data-reveal="title">
-                <h2 id="ceremonies-title" tabindex="-1">Thông tin lễ cưới</h2>
-              </div>
-              <div class="sheet-botanical sheet-botanical--family decorative-element" data-reveal="fade" aria-hidden="true">
-                <img src="./assets/theme/olive-botanical.png" width="1536" height="1024" alt="" loading="lazy" />
-              </div>
-              <div class="family-grid">
-                <article class="family-card" data-reveal="left">
-                  <h3 class="family-card__label">Nhà trai</h3>
-                  <ul id="groom-parents" class="family-card__parents" role="list"></ul>
-                  <p id="groom-address" class="family-card__address"></p>
-                </article>
-                <article class="family-card" data-reveal="right">
-                  <h3 class="family-card__label">Nhà gái</h3>
-                  <ul id="bride-parents" class="family-card__parents" role="list"></ul>
-                  <p id="bride-address" class="family-card__address"></p>
-                </article>
-              </div>
-              <div class="invitation-intro" data-reveal="letter">
-                <p>Trân trọng báo tin<br />lễ thành hôn của hai con</p>
-                <p class="couple-full-names"><span id="groom-full-name"></span><i>&amp;</i><span id="bride-full-name"></span></p>
-              </div>
-            </section>
-            <section id="ceremony-schedule" class="ceremony-schedule" data-anchor="lich-lam-le" aria-labelledby="schedule-title">
-              <div class="section-heading" data-reveal="title">
-                <h2 id="schedule-title" tabindex="-1">Lịch làm lễ</h2>
-              </div>
-              <div id="ceremony-list" class="ceremony-list"></div>
-            </section>
+      <div class="ceremony-paper" data-anchor="hai-gia-dinh">
+        <section id="ceremonies" class="ceremonies" aria-labelledby="ceremonies-title">
+          <div class="section-heading" data-reveal="title">
+            <h2 id="ceremonies-title" tabindex="-1">Thông tin lễ cưới</h2>
           </div>
-        </div>
-
-        <div class="sheet sheet--gallery" data-sheet="album">
-          <section id="gallery" class="gallery" aria-labelledby="gallery-title">
-            <div class="section-heading" data-reveal="title">
-              <h2 id="gallery-title">Album ảnh cưới</h2>
-            </div>
-            <div class="gallery-viewer" data-reveal="film">
-              <div id="gallery-stage" class="gallery-stage" role="group" aria-label="Sách ảnh cưới">
-                <img class="book-scene" alt="" width="1024" height="1024" decoding="async" loading="lazy" draggable="false" />
-                <div class="photo-book book-scene-plane">
-                  <div class="table-photo" data-table-photo="back" aria-hidden="true"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
-                  <div class="table-photo" data-table-photo="middle" aria-hidden="true"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
-                  <div class="table-box-name" aria-hidden="true"><span data-groom-name></span> &amp; <span data-bride-name></span></div>
-                  <div class="table-box-monogram" aria-hidden="true"></div>
-                  <div class="book-page book-page--left">
-                    <button class="book-photo" type="button" aria-label="Mở ảnh lớn"><img alt="" draggable="false" decoding="async" /></button>
-                    <span class="book-folio" aria-hidden="true"></span>
-                  </div>
-                  <button class="book-page book-page--right" type="button" aria-label="Lật sang trang sau">
-                    <span class="book-imprint">
-                      <span class="book-rule" aria-hidden="true"></span>
-                      <span class="book-names"><span data-groom-name></span><i>&amp;</i><span data-bride-name></span></span>
-                      <time class="book-date"></time>
-                    </span>
-                  </button>
-                  <div class="book-leaf" aria-hidden="true" hidden></div>
-                </div>
-                <div class="book-foreground" aria-hidden="true">
-                  <img class="book-foreground-scene" alt="" width="1024" height="1024" decoding="async" loading="lazy" draggable="false" />
-                  <div class="book-scene-plane">
-                    <div class="table-photo" data-table-photo="front"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
-                  </div>
-                </div>
-              </div>
-              <p class="book-hint">Vuốt ngang để lật trang</p>
-              <div class="gallery-progress" aria-hidden="true"><span></span></div>
-              <div class="gallery-controls">
-                <button class="gallery-arrow" id="gallery-prev" type="button" aria-label="Trang ảnh trước" hidden><span aria-hidden="true">‹</span></button>
-                <span id="gallery-count" class="gallery-count" aria-live="polite" aria-atomic="true"></span>
-                <button class="gallery-arrow" id="gallery-next" type="button" aria-label="Trang ảnh tiếp theo" hidden><span aria-hidden="true">›</span></button>
-                <button id="gallery-autoplay" class="gallery-autoplay" type="button" aria-label="Tạm dừng trình chiếu" hidden><span aria-hidden="true"></span></button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div class="sheet sheet--party" data-sheet="tiec-cuoi">
-          <div class="party-card">
-            <section id="reception" class="reception" aria-labelledby="reception-title">
-              <div class="section-heading" data-reveal="title">
-                <h2 id="reception-title">Thông tin tiệc cưới</h2>
-              </div>
-              <div class="sheet-botanical sheet-botanical--party decorative-element" data-reveal="fade" aria-hidden="true">
-                <img src="./assets/theme/olive-botanical.png" width="1536" height="1024" alt="" loading="lazy" />
-              </div>
-              <div id="reception-date-block" class="date-block date-block--reception" data-reveal></div>
-              <details class="countdown-panel" data-reveal="calendar" open>
-                <summary id="countdown-label" class="countdown-label">Đếm ngược đến ngày vui</summary>
-                <div id="countdown" class="countdown" aria-labelledby="countdown-label"></div>
-                <p id="countdown-message" class="countdown-message"></p>
-              </details>
-              <dl id="reception-hours" class="reception-hours" data-reveal hidden></dl>
-            </section>
-
-            <section id="countdown-calendar" class="calendar-section" aria-labelledby="calendar-title">
-              <div class="calendar-paper" data-reveal="calendar">
-                <h2 id="calendar-title"></h2>
-                <div id="calendar" class="calendar"></div>
-              </div>
-              <a id="calendar-link" class="calendar-link" target="_blank" rel="noopener noreferrer" data-reveal><span class="icon-calendar" aria-hidden="true"></span>Thêm vào lịch</a>
-            </section>
-
+          <div class="sheet-botanical sheet-botanical--family decorative-element" data-reveal="fade" aria-hidden="true">
+            <img src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async" />
           </div>
-        </div>
-
-        <div class="sheet sheet--rsvp" data-sheet="xac-nhan">
-          <section id="rsvp" class="rsvp" aria-labelledby="rsvp-title">
-            <div class="section-heading" data-reveal="title">
-              <h2 id="rsvp-title">Xác nhận tham dự</h2>
-              <p class="section-lead">Vui lòng cho chúng mình biết bạn có thể đến chung vui nhé.</p>
-            </div>
-            <button id="rsvp-open" class="button button--wine" type="button" data-reveal>Xác nhận tham dự</button>
-          </section>
-        </div>
-
-        <div class="sheet sheet--venue" data-sheet="dia-diem">
-          <section id="venue" class="venue" aria-labelledby="venue-heading">
-            <div class="section-heading" data-reveal="title">
-              <h2 id="venue-heading">Địa điểm tổ chức</h2>
-              <p id="venue-title" class="venue-name"></p>
-              <p id="venue-address" class="muted"></p>
-            </div>
-            <div class="venue-card" data-reveal="map">
-              <iframe id="venue-map" title="Bản đồ địa điểm làm lễ" width="400" height="230" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-              <a id="directions-link" class="button button--outline" target="_blank" rel="noopener noreferrer"><span class="icon-pin" aria-hidden="true"></span>Chỉ đường</a>
-            </div>
-          </section>
-        </div>
-
-        <div class="sheet sheet--guestbook" data-sheet="so-luu-but">
-          <section id="guestbook" class="guestbook" aria-labelledby="guestbook-title">
-            <form id="guestbook-form" class="form-card paper-note" novalidate data-reveal="note">
-              <h2 id="guestbook-title">Sổ lưu bút</h2>
-              <label for="wish-name" class="visually-hidden">Tên của bạn</label>
-              <input id="wish-name" name="name" type="text" maxlength="80" autocomplete="name" required placeholder="Nhập tên của bạn" />
-              <label for="wish-message" class="visually-hidden">Lời chúc</label>
-              <textarea id="wish-message" name="message" rows="3" maxlength="500" required placeholder="Nhập lời chúc"></textarea>
-              <div class="paper-note__actions">
-                <button id="wish-suggest" class="button button--quiet" type="button" aria-label="Gợi ý lời chúc" title="Gợi ý lời chúc"><span class="icon-sparkle" aria-hidden="true">✧</span></button>
-                <button class="button button--wine" type="submit">Gửi lời chúc</button>
-              </div>
-              <p id="guestbook-status" class="form-status" aria-live="polite"></p>
-            </form>
-            <div id="wish-list" class="wish-list" aria-live="polite" data-reveal></div>
-          </section>
-        </div>
-
-        <div class="sheet sheet--gift" data-sheet="hop-qua">
-          <section id="gift" class="gift" aria-labelledby="gift-title">
-            <div class="section-heading" data-reveal="title">
-              <h2 id="gift-title">Hộp quà mừng</h2>
-            </div>
-            <div class="gift-display" data-reveal="gift">
-              <div class="gift-minis decorative-element" id="gift-minis" aria-hidden="true"></div>
-              <span class="gift-spark gift-spark--left decorative-element" aria-hidden="true">✧</span>
-              <span class="gift-spark gift-spark--right decorative-element" aria-hidden="true">✦</span>
-              <button id="gift-open" class="gift-box-button" type="button" aria-label="Mở thông tin hộp quà">
-                <img src="./assets/theme/minimalism_darkred.webp" alt="" />
-                <span>Nhấn để mở</span>
-              </button>
-            </div>
-            <p class="gift-note" data-reveal>Điều quý giá nhất với chúng mình là sự hiện diện và lời chúc của bạn.</p>
-            <footer id="thank-you" class="thank-you" data-reveal>
-              <img id="thank-you-photo" alt="Xuân Bộ và Thu Trang" width="268" height="200" loading="lazy" decoding="async" />
-              <p>Cảm ơn bạn đã dành thời gian xem thiệp.</p>
-              <p class="thank-you__names"><span data-groom-name>Xuân Bộ</span> <i>&amp;</i> <span data-bride-name>Thu Trang</span></p>
-              <button id="back-to-cover" class="button thank-you__back" type="button">Về bìa thiệp</button>
-            </footer>
-          </section>
-        </div>
+          <div class="family-grid">
+            <article class="family-card" data-reveal="left">
+              <h3 class="family-card__label">Nhà trai</h3>
+              <ul id="groom-parents" class="family-card__parents" role="list"></ul>
+              <p id="groom-address" class="family-card__address"></p>
+            </article>
+            <article class="family-card" data-reveal="right">
+              <h3 class="family-card__label">Nhà gái</h3>
+              <ul id="bride-parents" class="family-card__parents" role="list"></ul>
+              <p id="bride-address" class="family-card__address"></p>
+            </article>
+          </div>
+          <div class="invitation-intro" data-reveal="letter">
+            <p>Trân trọng báo tin<br />lễ thành hôn của hai con</p>
+            <p class="couple-full-names"><span id="groom-full-name"></span><i>&amp;</i><span id="bride-full-name"></span></p>
+          </div>
+        </section>
+        <section id="ceremony-schedule" class="ceremony-schedule" data-anchor="lich-lam-le" aria-labelledby="schedule-title">
+          <div class="section-heading" data-reveal="title">
+            <h2 id="schedule-title" tabindex="-1">Lịch làm lễ</h2>
+          </div>
+          <div id="ceremony-list" class="ceremony-list"></div>
+        </section>
       </div>
 
+      <section id="gallery" data-anchor="album" class="gallery" aria-labelledby="gallery-title">
+        <div class="section-heading" data-reveal="title">
+          <h2 id="gallery-title">Album ảnh cưới</h2>
+        </div>
+        <div class="gallery-viewer" data-reveal="film">
+          <div id="gallery-stage" class="gallery-stage" role="group" aria-label="Sách ảnh cưới">
+            <img class="book-scene" alt="" width="1024" height="1024" decoding="async" loading="lazy" draggable="false" />
+            <div class="photo-book book-scene-plane">
+              <div class="table-photo" data-table-photo="back" aria-hidden="true"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
+              <div class="table-photo" data-table-photo="middle" aria-hidden="true"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
+              <div class="table-box-name" aria-hidden="true"><span data-groom-name></span> &amp; <span data-bride-name></span></div>
+              <div class="table-box-monogram" aria-hidden="true"></div>
+              <div class="book-page book-page--left">
+                <button class="book-photo" type="button" aria-label="Mở ảnh lớn"><img alt="" draggable="false" decoding="async" /></button>
+                <span class="book-folio" aria-hidden="true"></span>
+              </div>
+              <button class="book-page book-page--right" type="button" aria-label="Lật sang trang sau">
+                <span class="book-imprint">
+                  <span class="book-rule" aria-hidden="true"></span>
+                  <span class="book-names"><span data-groom-name></span><i>&amp;</i><span data-bride-name></span></span>
+                  <time class="book-date"></time>
+                </span>
+              </button>
+              <div class="book-leaf" aria-hidden="true" hidden></div>
+            </div>
+            <div class="book-foreground" aria-hidden="true">
+              <img class="book-foreground-scene" alt="" width="1024" height="1024" decoding="async" loading="lazy" draggable="false" />
+              <div class="book-scene-plane">
+                <div class="table-photo" data-table-photo="front"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
+              </div>
+            </div>
+          </div>
+          <p class="book-hint">Vuốt ngang để lật trang</p>
+          <div class="gallery-progress" aria-hidden="true"><span></span></div>
+          <div class="gallery-controls">
+            <button class="gallery-arrow" id="gallery-prev" type="button" aria-label="Trang ảnh trước" hidden><span aria-hidden="true">‹</span></button>
+            <span id="gallery-count" class="gallery-count" aria-live="polite" aria-atomic="true"></span>
+            <button class="gallery-arrow" id="gallery-next" type="button" aria-label="Trang ảnh tiếp theo" hidden><span aria-hidden="true">›</span></button>
+            <button id="gallery-autoplay" class="gallery-autoplay" type="button" aria-label="Tạm dừng trình chiếu" hidden><span aria-hidden="true"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="party-card" data-anchor="tiec-cuoi">
+        <section id="reception" class="reception" aria-labelledby="reception-title">
+          <div class="section-heading" data-reveal="title">
+            <h2 id="reception-title">Thông tin tiệc cưới</h2>
+          </div>
+          <div class="sheet-botanical sheet-botanical--party decorative-element" data-reveal="fade" aria-hidden="true">
+            <img src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async" />
+          </div>
+          <div id="reception-date-block" class="date-block date-block--reception" data-reveal></div>
+          <details class="countdown-panel" data-reveal="calendar" open>
+            <summary id="countdown-label" class="countdown-label">Đếm ngược đến ngày vui</summary>
+            <div id="countdown" class="countdown" aria-labelledby="countdown-label"></div>
+            <p id="countdown-message" class="countdown-message"></p>
+          </details>
+          <dl id="reception-hours" class="reception-hours" data-reveal hidden></dl>
+        </section>
+
+        <section id="countdown-calendar" class="calendar-section" aria-labelledby="calendar-title">
+          <div class="calendar-paper" data-reveal="calendar">
+            <h2 id="calendar-title"></h2>
+            <div id="calendar" class="calendar"></div>
+          </div>
+          <a id="calendar-link" class="calendar-link" target="_blank" rel="noopener noreferrer" data-reveal><span class="icon-calendar" aria-hidden="true"></span>Thêm vào lịch</a>
+        </section>
+
+      </div>
+
+      <section id="rsvp" data-anchor="xac-nhan" class="rsvp" aria-labelledby="rsvp-title">
+        <div class="section-heading" data-reveal="title">
+          <h2 id="rsvp-title">Xác nhận tham dự</h2>
+          <p class="section-lead">Vui lòng cho chúng mình biết bạn có thể đến chung vui nhé.</p>
+        </div>
+        <button id="rsvp-open" class="button button--wine" type="button" data-reveal>Xác nhận tham dự</button>
+      </section>
+
+      <section id="venue" data-anchor="dia-diem" class="venue" aria-labelledby="venue-heading">
+        <div class="section-heading" data-reveal="title">
+          <h2 id="venue-heading">Địa điểm tổ chức</h2>
+        </div>
+        <div class="venue-card" data-reveal="map">
+          <div class="venue-choices" role="group" aria-label="Chọn địa điểm làm lễ">
+            <button id="ban-do-nha-gai" class="button button--outline" type="button" data-venue-choice="bride" aria-pressed="true">Nhà Gái</button>
+            <button id="ban-do-nha-trai" class="button button--outline" type="button" data-venue-choice="groom" aria-pressed="false">Nhà Trai</button>
+          </div>
+          <div class="venue-map-frame">
+            <iframe id="venue-map" title="Bản đồ Nhà Gái" width="400" height="230" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <span class="venue-map-label" aria-hidden="true"><span class="icon-pin"></span><span id="venue-map-label">Nhà Gái</span></span>
+          </div>
+          <p id="venue-address" class="muted" aria-live="polite"></p>
+          <a id="directions-link" class="button button--wine venue-directions"><span class="icon-pin" aria-hidden="true"></span>Chỉ đường bằng Google Maps</a>
+        </div>
+      </section>
+
+      <section id="guestbook" data-anchor="so-luu-but" class="guestbook" aria-labelledby="guestbook-title">
+        <form id="guestbook-form" class="form-card paper-note" novalidate data-reveal="note">
+          <h2 id="guestbook-title">Sổ lưu bút</h2>
+          <label for="wish-name" class="visually-hidden">Tên của bạn</label>
+          <input id="wish-name" name="name" type="text" maxlength="80" autocomplete="name" required placeholder="Nhập tên của bạn" />
+          <label for="wish-message" class="visually-hidden">Lời chúc</label>
+          <textarea id="wish-message" name="message" rows="3" maxlength="500" required placeholder="Nhập lời chúc"></textarea>
+          <div class="paper-note__actions">
+            <button id="wish-suggest" class="button button--quiet" type="button" aria-label="Gợi ý lời chúc" title="Gợi ý lời chúc"><span class="icon-sparkle" aria-hidden="true">✧</span></button>
+            <button class="button button--wine" type="submit">Gửi lời chúc</button>
+          </div>
+          <p id="guestbook-status" class="form-status" aria-live="polite"></p>
+        </form>
+        <div id="wish-list" class="wish-list" aria-live="polite" data-reveal></div>
+      </section>
+
+      <section id="gift" data-anchor="hop-qua" class="gift" aria-labelledby="gift-title">
+        <div class="section-heading" data-reveal="title">
+          <h2 id="gift-title">Hộp quà mừng</h2>
+        </div>
+        <div class="gift-display" data-reveal="gift">
+          <div class="gift-minis decorative-element" id="gift-minis" aria-hidden="true"></div>
+          <span class="gift-spark gift-spark--left decorative-element" aria-hidden="true">✧</span>
+          <span class="gift-spark gift-spark--right decorative-element" aria-hidden="true">✦</span>
+          <button id="gift-open" class="gift-box-button" type="button" aria-label="Mở thông tin hộp quà">
+            <img src="./assets/theme/minimalism_darkred.webp" alt="" loading="lazy" decoding="async" />
+            <span>Nhấn để mở</span>
+          </button>
+        </div>
+        <p class="gift-note" data-reveal>Điều quý giá nhất với chúng mình là sự hiện diện và lời chúc của bạn.</p>
+        <footer id="thank-you" data-anchor="loi-cam-on" class="thank-you" data-reveal>
+          <img id="thank-you-photo" alt="Xuân Bộ và Thu Trang" width="268" height="200" loading="lazy" decoding="async" />
+          <p>Cảm ơn bạn đã dành thời gian xem thiệp.</p>
+          <p class="thank-you__names"><span data-groom-name>Xuân Bộ</span> <i>&amp;</i> <span data-bride-name>Thu Trang</span></p>
+          <button id="back-to-cover" class="button thank-you__back" type="button">Về bìa thiệp</button>
+        </footer>
+      </section>
     </main>
 
+    <button id="auto-scroll-toggle" class="auto-scroll-toggle button" type="button" aria-controls="invitation" hidden>
+      <span class="auto-scroll-toggle__icon" aria-hidden="true"></span>
+      <span class="auto-scroll-toggle__label">Tự cuộn</span>
+    </button>
     <button id="music-toggle" class="music-toggle" type="button" hidden aria-label="Bật nhạc" aria-pressed="false">♫</button>
     <audio id="music" loop preload="none"></audio>
 

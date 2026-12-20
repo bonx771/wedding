@@ -1,5 +1,8 @@
 const photoDirectory = './assets/photos/real/';
-const coverPhoto = 'web/IMG_0211.jpg';
+const webPhotoDirectory = photoDirectory + 'web/';
+const albumPhotos = Array.from({ length: 14 }, (_, index) => {
+  return webPhotoDirectory + 'album-' + String(index + 1).padStart(2, '0') + '.webp';
+});
 
 export const wedding = {
   locale: 'vi-VN',
@@ -36,35 +39,37 @@ export const wedding = {
       lunar: '03 tháng 12 năm Bính Ngọ'
     }
   },
-  location: { title: 'Địa điểm lễ thành hôn' },
-  cover: photoDirectory + coverPhoto,
-  portraitIndices: { groom: 0, bride: 2 },
+  location: {
+    bride: { lat: 20.9104251, lng: 106.4675111 },
+    groom: { lat: 20.9235844, lng: 106.447218 }
+  },
+  cover: albumPhotos.at(-1),
+  portraits: {
+    groom: webPhotoDirectory + 'portrait-groom.webp',
+    bride: webPhotoDirectory + 'portrait-bride.webp'
+  },
   albumTablePhotos: { back: 12, middle: 3, front: 10 },
   albumScene: photoDirectory + 'xY45EXH-R7lA3BPNjDvCeUgr13ZQ6u88GA3v6N5b_VcI-TqerTnDEOWj4LLopYWVuN8yNDXxOSMgbvs2H5UDXRKCtfTL9tFSTWzNvevNLSlueJc95cN7uvlK1zOem1TU0oePn4leMl7y8zqer2HzJWoVzbAoOXBCMEVpw_VvqSf4LLEBxejzU3Ugr_prrxY2.jpg',
-  gallery: [
-    '1796271870217_2080043049022677307_6732053289227653259_7f0df72614eee714537127d3285c194c.jpg',
-    '1796271881701_2080043049022677307_6732053289227653259_f9192a0774fde4658dd1d05473f9c556.jpg',
-    '1796271891120_2080043049022677307_6732053289227653259_eece8ae3d422e7ff0632b1e5fc2a6614.jpg',
-    '1796271975536_2080043049022677307_6732053289227653259_5d5e866cd31326f38e8c39c97095ae76.jpg',
-    '1796272009456_2080043049022677307_6732053289227653259_e1e51303f9ee335a34717fcef2116088.jpg',
-    '1796272022128_2080043049022677307_6732053289227653259_c5e31ec3b791298beb45f253caa7656a.jpg',
-    'web/cho-hoa-01.jpg',
-    'web/cho-hoa-02.jpg',
-    '1796272088279_2080043049022677307_6732053289227653259_ee89766a0a905a589656a57f864e4000.jpg',
-    '1796272102119_2080043049022677307_6732053289227653259_af35c61af63249a95ffc7ff1ed447ee4.jpg',
-    '1796272128295_2080043049022677307_6732053289227653259_ff9600f9d38acda8565b846570964aa8.jpg',
-    '1796272155159_2080043049022677307_6732053289227653259_6dcb93cebb37dfe83bcb04374678b331.jpg',
-    '1796272177107_2080043049022677307_6732053289227653259_35a3e4a73b0f5558163e55bb2c7d9eef.jpg',
-    coverPhoto
-  ].map((file) => photoDirectory + file),
+  gallery: albumPhotos,
   audio: { src: './assets/music/wedding.mp3', enabled: false },
   gift: {
     enabled: true,
-    recipient: 'Nguyễn Xuân Bộ',
-    bank: 'MB Bank',
-    account: '0393135118',
-    qr: photoDirectory + '1796282526932_2080043049022677307_6732053289227653259_84a72bb9d03a8fbe4a0c209ee2abeff3.jpg',
-    preview: { x: 160, y: 564, width: 850, height: 850 }
+    recipients: [
+      {
+        side: 'bride',
+        bank: 'Vietcombank',
+        account: '1016121513',
+        qr: photoDirectory + '1797777986607_7680085132963176307_7680085132963176307_b612ee69665de4a2391550cdc15de5ff.jpg',
+        preview: { x: 144, y: 318, width: 332, height: 332 }
+      },
+      {
+        side: 'groom',
+        bank: 'MB Bank',
+        account: '0393135118',
+        qr: photoDirectory + '1796282526932_2080043049022677307_6732053289227653259_84a72bb9d03a8fbe4a0c209ee2abeff3.jpg',
+        preview: { x: 187, y: 580, width: 796, height: 796 }
+      }
+    ]
   },
   storage: { mode: 'local', key: 'wedding-xuan-bo-thu-trang-v1' },
   guestbook: {

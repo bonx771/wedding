@@ -7,15 +7,15 @@ Website thiệp cưới độc lập viết bằng HTML, CSS và Vanilla JavaScr
 1. Mở thư mục này trong VS Code.
 2. Cài extension **Live Server** nếu máy chưa có.
 3. Nhấp phải vào `index.html` → **Open with Live Server**.
-4. Bấm **Mở thiệp**, rồi cuộn dọc để đọc. Vuốt ngang trên album để lật từng tờ, hoặc chạm vào ảnh để xem lớn. Thêm `?open=1` vào URL để bỏ qua phong bì, hoặc mở thẳng một mục bằng liên kết như `#lich-lam-le`.
+4. Bấm **Mở thiệp** để bắt đầu cuộn chậm ngay trong hiệu ứng mở phong bì. Bấm **Tạm dừng cuộn** hoặc vuốt để tự đọc, rồi chọn **Tự cuộn** để tiếp tục từ vị trí đang xem. Vuốt ngang trên album để lật từng tờ, hoặc chạm vào ảnh để xem lớn. Thêm `?open=1` vào URL để bỏ qua phong bì, hoặc mở thẳng một mục bằng liên kết như `#lich-lam-le`.
 
-Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond và Be Vietnam Pro được tải từ Google Fonts về `assets/fonts/` kèm giấy phép OFL, để điện thoại dùng font trực tiếp từ máy phục vụ thiệp.
+Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond và Be Vietnam Pro được phục vụ cục bộ dưới dạng WOFF2 trong `assets/fonts/`, kèm font gốc và giấy phép OFL. Album, bản đồ và danh sách lời chúc bắt đầu tải khi khách cuộn đến gần từng mục.
 
 ## Những file chính
 
 - `index.html` chứa cấu trúc thiệp, các mục và hộp thoại album, RSVP, hộp quà.
 - `style.css` định nghĩa màu, kiểu chữ, bố cục, chuyển động và chế độ giảm chuyển động.
-- `pager.js` quản lý trạng thái mở bìa, hiệu ứng khi cuộn và liên kết đến từng mục.
+- `pager.js` quản lý trạng thái mở bìa, tốc độ tự cuộn và liên kết đến từng mục. Chế độ giảm chuyển động của thiết bị sử dụng cuộn thủ công.
 - `script.js` hiển thị dữ liệu và điều khiển album, lightbox, countdown, lịch, RSVP, bản đồ, sổ lưu bút, nhạc và hộp quà.
 - `album-book.js` tính hình học cho các dải giấy biến dạng theo thao tác lật.
 - `config.js` chứa dữ liệu thiệp. `assets/` chứa ảnh, họa tiết, font và video demo cục bộ.
@@ -26,10 +26,10 @@ Chỉnh các trường trong `config.js`:
 
 - `groom`, `bride`: tên, cha mẹ và địa chỉ.
 - `events` lưu ngày giờ, địa điểm mỗi lễ và ngày âm lịch. Tiệc cưới dùng ngày `2027-01-10` khi chưa có giờ, nên Google Calendar lưu sự kiện cả ngày. Khi có giờ, điền `events.reception.at` và `end` theo ISO với múi giờ `+07:00`. Dùng `welcomeAt` cho giờ đón khách nếu có.
-- `location` chứa tên địa điểm, địa chỉ và tọa độ nếu đã xác nhận. Hiện bản đồ tìm theo địa chỉ nhà trai.
-- `cover`, `portraitIndices` và `gallery` chọn ảnh cuối thiệp, hai chân dung và 14 ảnh album từ `assets/photos/real/`. Các chỉ số ảnh bắt đầu từ 0. Thư mục con `web/` chứa ảnh hiển thị đã thu nhỏ hoặc xoay đúng chiều.
+- `location.bride` và `location.groom` lưu tọa độ hai ghim **Nhà Gái** và **Nhà Trai**. Địa chỉ hiển thị lấy từ `bride.address` và `groom.address`. Nút **Chỉ đường bằng Google Maps** mở tuyến đường đến ghim đang chọn.
+- `cover`, `portraits` và `gallery` chọn ảnh cuối thiệp, hai chân dung và 14 ảnh album. Thư mục `assets/photos/real/web/` chứa bản WebP dành cho website. Có thể thay đường dẫn ảnh hiển thị trực tiếp trong cấu hình.
 - `audio`: đặt file nhạc của chủ thiệp vào `assets/music/wedding.mp3`, sau đó đổi `enabled` thành `true`.
-- `gift`: đường dẫn ảnh QR chủ thiệp cung cấp. Các thông số `preview` xác định phần ảnh hiện trong hộp quà. Nút **Lưu ảnh QR** tải tệp gốc.
+- `gift.recipients` lưu ảnh QR của cô dâu và chú rể. Trường `preview` chọn vùng ảnh hiển thị. Nút **Lưu ảnh QR** của mỗi người tải tệp gốc tương ứng.
 
 ## Sổ lưu bút dùng chung
 
