@@ -53,7 +53,7 @@ function fillPetalField(field, count) {
   field.append(petals);
 }
 
-function wireAutoScroll(button, reducedMotion) {
+function wireAutoScroll(invitation, button, reducedMotion) {
   const label = button.querySelector('.auto-scroll-toggle__label');
   const page = document.scrollingElement;
   const scrollLimit = () => page.scrollHeight - page.clientHeight;
@@ -65,7 +65,7 @@ function wireAutoScroll(button, reducedMotion) {
   let previousTime;
   let previousY;
   let previousLimit;
-  let remainingDistance;
+  let fractionalOffset;
 
   function updateVisibility() {
     button.hidden = !active || reducedMotion.matches || atEnd();
@@ -81,6 +81,8 @@ function wireAutoScroll(button, reducedMotion) {
   function pause() {
     if (!playing) return;
     cancelAnimationFrame(frame);
+    invitation.style.removeProperty('transform');
+    invitation.style.removeProperty('will-change');
     setPlaying(false);
   }
 
@@ -88,7 +90,7 @@ function wireAutoScroll(button, reducedMotion) {
     const limit = scrollLimit();
     const y = page.scrollTop;
     const movedManually = limit === previousLimit && Math.abs(y - previousY) > 1;
-    if (document.body.classList.contains('is-locked') || movedManually || limit - y <= 1) {
+    if (document.body.classList.contains('is-locked') || movedManually) {
       pause();
       return;
     }
@@ -97,13 +99,19 @@ function wireAutoScroll(button, reducedMotion) {
     const speed = Math.min(24, Math.max(14, window.innerHeight * .024));
     const easeIn = .8 + .2 * Math.min(1, Math.max(0, now - startAt) / 520);
     const elapsed = Math.max(0, Math.min(50, now - previousTime));
-    remainingDistance += speed * easeIn * elapsed / 1000;
-    const pixels = Math.floor(remainingDistance);
-    if (pixels) {
-      window.scrollBy({ top: pixels, behavior: 'instant' });
+    const position = Math.min(limit, y + fractionalOffset + speed * easeIn * elapsed / 1000);
+    const nativePosition = Math.round(position);
+    if (nativePosition !== Math.round(y)) {
+      window.scrollTo({ top: nativePosition, behavior: 'instant' });
       previousY = page.scrollTop;
-      remainingDistance -= pixels;
     }
+    if (position === limit) {
+      pause();
+      return;
+    }
+    // Keep native scrolling for gestures and anchors, then paint the part it rounded off.
+    fractionalOffset = position - previousY;
+    invitation.style.transform = `translate3d(0, ${-fractionalOffset}px, 0)`;
     previousTime = now;
     frame = requestAnimationFrame(tick);
   }
@@ -114,7 +122,8 @@ function wireAutoScroll(button, reducedMotion) {
     previousTime = startAt;
     previousY = page.scrollTop;
     previousLimit = scrollLimit();
-    remainingDistance = 0;
+    fractionalOffset = 0;
+    invitation.style.willChange = 'transform';
     setPlaying(true);
     frame = requestAnimationFrame(tick);
   }
@@ -157,7 +166,7 @@ export function wireInvitation(invitation, { playMusic, reducedMotion }) {
   const hero = invitation.querySelector('.hero');
   const gate = document.querySelector('.invitation-gate');
   const gateButton = gate.querySelector('[data-open-cover]');
-  const autoScroll = wireAutoScroll(document.querySelector('#auto-scroll-toggle'), reducedMotion);
+  const autoScroll = wireAutoScroll(invitation, document.querySelector('#auto-scroll-toggle'), reducedMotion);
   let state = 'opened';
   let openingTimer;
   fillPetalField(gate.querySelector('.petal-field'), 15);
