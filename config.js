@@ -22,22 +22,28 @@ export const wedding = {
   events: {
     brideCeremony: {
       label: 'Lễ vu quy',
-      at: '2027-01-11T12:30:00+07:00',
+      at: '2027-01-11T11:00:00+07:00',
       lunar: '04 tháng 12 năm Bính Ngọ',
       venue: 'Tư gia nhà gái'
     },
     groomCeremony: {
       label: 'Lễ thành hôn',
-      at: '2027-01-11T14:00:00+07:00',
+      at: '2027-01-11T12:00:00+07:00',
       lunar: '04 tháng 12 năm Bính Ngọ',
       venue: 'Tư gia nhà trai'
     },
-    reception: {
-      label: 'Tiệc cưới',
-      at: '2027-01-10',
-      welcomeAt: null,
-      lunar: '03 tháng 12 năm Bính Ngọ'
-    }
+    receptions: [
+      {
+        label: 'Tiệc cưới',
+        at: '2027-01-10T16:00:00+07:00',
+        lunar: '03 tháng 12 năm Bính Ngọ'
+      },
+      {
+        label: 'Tiệc cưới',
+        at: '2027-01-11T09:00:00+07:00',
+        lunar: '04 tháng 12 năm Bính Ngọ'
+      }
+    ]
   },
   location: {
     bride: { lat: 20.9104251, lng: 106.4675111 },
@@ -48,9 +54,8 @@ export const wedding = {
     groom: webPhotoDirectory + 'portrait-groom.webp',
     bride: webPhotoDirectory + 'portrait-bride.webp'
   },
-  albumTablePhotos: { back: 12, middle: 3, front: 10 },
-  albumScene: photoDirectory + 'xY45EXH-R7lA3BPNjDvCeUgr13ZQ6u88GA3v6N5b_VcI-TqerTnDEOWj4LLopYWVuN8yNDXxOSMgbvs2H5UDXRKCtfTL9tFSTWzNvevNLSlueJc95cN7uvlK1zOem1TU0oePn4leMl7y8zqer2HzJWoVzbAoOXBCMEVpw_VvqSf4LLEBxejzU3Ugr_prrxY2.jpg',
   gallery: albumPhotos,
+  albumOptions: { autoplay: false, interval: 4000, loop: true },
   audio: { src: './assets/music/wedding.mp3', enabled: false },
   gift: {
     enabled: true,

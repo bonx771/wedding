@@ -1,13 +1,13 @@
 # Thiệp cưới Xuân Bộ & Thu Trang
 
-Website thiệp cưới độc lập viết bằng HTML, CSS và Vanilla JavaScript. Bìa phong bì ô liu mở ra hai ảnh chân dung trên nền giấy vân đá. Sau bìa, khách cuộn dọc từ thông tin hai gia đình và lịch làm lễ đến album sách 3D, tiệc cưới, RSVP, bản đồ, sổ lưu bút, hộp quà và lời cảm ơn.
+Website thiệp cưới độc lập viết bằng HTML, CSS và Vanilla JavaScript. Bìa phong bì ô liu mở ra hai ảnh chân dung trên nền giấy vân đá. Sau bìa, khách cuộn dọc từ thông tin hai gia đình và lịch làm lễ đến album Coverflow 3D, tiệc cưới, RSVP, bản đồ, sổ lưu bút, hộp quà và lời cảm ơn.
 
 ## Chạy bằng VS Code Live Server
 
 1. Mở thư mục này trong VS Code.
 2. Cài extension **Live Server** nếu máy chưa có.
 3. Nhấp phải vào `index.html` → **Open with Live Server**.
-4. Bấm **Mở thiệp** để bắt đầu cuộn chậm ngay trong hiệu ứng mở phong bì. Bấm **Tạm dừng cuộn** hoặc vuốt để tự đọc, rồi chọn **Tự cuộn** để tiếp tục từ vị trí đang xem. Vuốt ngang trên album để lật từng tờ, hoặc chạm vào ảnh để xem lớn. Thêm `?open=1` vào URL để bỏ qua phong bì, hoặc mở thẳng một mục bằng liên kết như `#lich-lam-le`.
+4. Bấm **Mở thiệp** để bắt đầu cuộn chậm ngay trong hiệu ứng mở phong bì. Bấm **Tạm dừng cuộn** hoặc vuốt để tự đọc, rồi chọn **Tự cuộn** để tiếp tục từ vị trí đang xem. Kéo ngang hoặc dùng mũi tên để đổi ảnh album. Chạm vào ảnh bên để đưa ảnh vào giữa, rồi chạm ảnh giữa để xem lớn. Thêm `?open=1` vào URL để bỏ qua phong bì, hoặc mở thẳng một mục bằng liên kết như `#lich-lam-le`.
 
 Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond và Be Vietnam Pro được phục vụ cục bộ dưới dạng WOFF2 trong `assets/fonts/`, kèm font gốc và giấy phép OFL. Album, bản đồ và danh sách lời chúc bắt đầu tải khi khách cuộn đến gần từng mục.
 
@@ -17,7 +17,7 @@ Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond
 - `style.css` định nghĩa màu, kiểu chữ, bố cục, chuyển động và chế độ giảm chuyển động.
 - `pager.js` quản lý trạng thái mở bìa, tốc độ tự cuộn và liên kết đến từng mục. Chế độ giảm chuyển động của thiết bị sử dụng cuộn thủ công.
 - `script.js` hiển thị dữ liệu và điều khiển album, lightbox, countdown, lịch, RSVP, bản đồ, sổ lưu bút, nhạc và hộp quà.
-- `album-book.js` tính hình học cho các dải giấy biến dạng theo thao tác lật.
+- `album-coverflow.js` nội suy tư thế ảnh theo vị trí kéo và dùng spring giảm chấn tới hạn để đưa ảnh vào giữa.
 - `config.js` chứa dữ liệu thiệp. `assets/` chứa ảnh, họa tiết, font và video demo cục bộ.
 
 ## Thay thông tin thiệp
@@ -25,9 +25,10 @@ Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond
 Chỉnh các trường trong `config.js`:
 
 - `groom`, `bride`: tên, cha mẹ và địa chỉ.
-- `events` lưu ngày giờ, địa điểm mỗi lễ và ngày âm lịch. Tiệc cưới dùng ngày `2027-01-10` khi chưa có giờ, nên Google Calendar lưu sự kiện cả ngày. Khi có giờ, điền `events.reception.at` và `end` theo ISO với múi giờ `+07:00`. Dùng `welcomeAt` cho giờ đón khách nếu có.
+- `events` lưu ngày giờ, địa điểm mỗi lễ và ngày âm lịch. Mỗi buổi trong `events.receptions` có một giờ bắt đầu và một liên kết lịch riêng. Điền giờ theo ISO với múi giờ `+07:00`. Có thể đặt thêm `end` và `welcomeAt` nếu có giờ kết thúc hoặc đón khách.
 - `location.bride` và `location.groom` lưu tọa độ hai ghim **Nhà Gái** và **Nhà Trai**. Địa chỉ hiển thị lấy từ `bride.address` và `groom.address`. Nút **Chỉ đường bằng Google Maps** mở tuyến đường đến ghim đang chọn.
 - `cover`, `portraits` và `gallery` chọn ảnh cuối thiệp, hai chân dung và 14 ảnh album. Thư mục `assets/photos/real/web/` chứa bản WebP dành cho website. Có thể thay đường dẫn ảnh hiển thị trực tiếp trong cấu hình.
+- `albumOptions` đặt tự phát, thời gian giữa hai ảnh và vòng lặp. Rê chuột vào album sẽ tự chuyển ảnh khi chuột còn bên trong. Nút phát cho phép bật tự phát thủ công. Vòng lặp chỉ hoạt động khi có ít nhất 8 ảnh.
 - `audio`: đặt file nhạc của chủ thiệp vào `assets/music/wedding.mp3`, sau đó đổi `enabled` thành `true`.
 - `gift.recipients` lưu ảnh QR của cô dâu và chú rể. Trường `preview` chọn vùng ảnh hiển thị. Nút **Lưu ảnh QR** của mỗi người tải tệp gốc tương ứng.
 

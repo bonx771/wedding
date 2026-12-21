@@ -43,7 +43,7 @@
             <figcaption><span class="portrait-role">Cô dâu</span><span class="portrait-name" data-bride-name>Thu Trang</span></figcaption>
           </figure>
         </div>
-        <time id="opening-date" class="hero__date"></time>
+        <p id="opening-date" class="hero__date"></p>
       </section>
 
       <div class="ceremony-paper" data-anchor="hai-gia-dinh">
@@ -81,43 +81,17 @@
 
       <section id="gallery" data-anchor="album" class="gallery" aria-labelledby="gallery-title">
         <div class="section-heading" data-reveal="title">
-          <h2 id="gallery-title">Album ảnh cưới</h2>
+          <h2 id="gallery-title">Album ảnh</h2>
         </div>
-        <div class="gallery-viewer" data-reveal="film">
-          <div id="gallery-stage" class="gallery-stage" role="group" aria-label="Sách ảnh cưới">
-            <img class="book-scene" alt="" width="1024" height="1024" decoding="async" loading="lazy" draggable="false" />
-            <div class="photo-book book-scene-plane">
-              <div class="table-photo" data-table-photo="back" aria-hidden="true"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
-              <div class="table-photo" data-table-photo="middle" aria-hidden="true"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
-              <div class="table-box-name" aria-hidden="true"><span data-groom-name></span> &amp; <span data-bride-name></span></div>
-              <div class="table-box-monogram" aria-hidden="true"></div>
-              <div class="book-page book-page--left">
-                <button class="book-photo" type="button" aria-label="Mở ảnh lớn"><img alt="" draggable="false" decoding="async" /></button>
-                <span class="book-folio" aria-hidden="true"></span>
-              </div>
-              <button class="book-page book-page--right" type="button" aria-label="Lật sang trang sau">
-                <span class="book-imprint">
-                  <span class="book-rule" aria-hidden="true"></span>
-                  <span class="book-names"><span data-groom-name></span><i>&amp;</i><span data-bride-name></span></span>
-                  <time class="book-date"></time>
-                </span>
-              </button>
-              <div class="book-leaf" aria-hidden="true" hidden></div>
-            </div>
-            <div class="book-foreground" aria-hidden="true">
-              <img class="book-foreground-scene" alt="" width="1024" height="1024" decoding="async" loading="lazy" draggable="false" />
-              <div class="book-scene-plane">
-                <div class="table-photo" data-table-photo="front"><img alt="" decoding="async" loading="lazy" draggable="false" /></div>
-              </div>
-            </div>
+        <div class="gallery-viewer" role="region" aria-roledescription="bộ ảnh" aria-label="Ảnh cưới">
+          <div id="gallery-stage" class="gallery-stage">
+            <div class="coverflow__scene"></div>
           </div>
-          <p class="book-hint">Vuốt ngang để lật trang</p>
-          <div class="gallery-progress" aria-hidden="true"><span></span></div>
           <div class="gallery-controls">
-            <button class="gallery-arrow" id="gallery-prev" type="button" aria-label="Trang ảnh trước" hidden><span aria-hidden="true">‹</span></button>
+            <button class="gallery-arrow" id="gallery-prev" type="button" aria-label="Ảnh trước" hidden><span aria-hidden="true">‹</span></button>
             <span id="gallery-count" class="gallery-count" aria-live="polite" aria-atomic="true"></span>
-            <button class="gallery-arrow" id="gallery-next" type="button" aria-label="Trang ảnh tiếp theo" hidden><span aria-hidden="true">›</span></button>
-            <button id="gallery-autoplay" class="gallery-autoplay" type="button" aria-label="Tạm dừng trình chiếu" hidden><span aria-hidden="true"></span></button>
+            <button class="gallery-arrow" id="gallery-next" type="button" aria-label="Ảnh tiếp theo" hidden><span aria-hidden="true">›</span></button>
+            <button id="gallery-autoplay" class="gallery-autoplay" type="button" aria-label="Tự động chuyển ảnh" hidden><span aria-hidden="true"></span></button>
           </div>
         </div>
       </section>
@@ -130,13 +104,12 @@
           <div class="sheet-botanical sheet-botanical--party decorative-element" data-reveal="fade" aria-hidden="true">
             <img src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async" />
           </div>
-          <div id="reception-date-block" class="date-block date-block--reception" data-reveal></div>
+          <div id="reception-dates" class="reception-dates"></div>
           <details class="countdown-panel" data-reveal="calendar" open>
             <summary id="countdown-label" class="countdown-label">Đếm ngược đến ngày vui</summary>
             <div id="countdown" class="countdown" aria-labelledby="countdown-label"></div>
             <p id="countdown-message" class="countdown-message"></p>
           </details>
-          <dl id="reception-hours" class="reception-hours" data-reveal hidden></dl>
         </section>
 
         <section id="countdown-calendar" class="calendar-section" aria-labelledby="calendar-title">
@@ -144,7 +117,7 @@
             <h2 id="calendar-title"></h2>
             <div id="calendar" class="calendar"></div>
           </div>
-          <a id="calendar-link" class="calendar-link" target="_blank" rel="noopener noreferrer" data-reveal><span class="icon-calendar" aria-hidden="true"></span>Thêm vào lịch</a>
+          <div id="calendar-links" class="calendar-links" data-reveal></div>
         </section>
 
       </div>

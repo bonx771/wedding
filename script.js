@@ -1,6 +1,6 @@
 import { wedding } from './config.js';
 import { wireInvitation } from './pager.js';
-import { fitAlbumBook, paintAlbumLeaf, positionTableArt } from './album-book.js';
+import { createCoverflow } from './album-coverflow.js';
 import { connectGuestbook, createWishId } from './guestbook-store.js';
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -8,6 +8,9 @@ const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)]
 const formatDate = (value, options) => new Intl.DateTimeFormat(wedding.locale, { timeZone: wedding.timezone, ...options }).format(new Date(value));
 const pad = (value) => String(value).padStart(2, '0');
 const isDateOnly = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+const receptions = [...(wedding.events.receptions ?? [wedding.events.reception])]
+  .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+const firstReception = receptions[0].at;
 
 const invitation = $('#invitation');
 const music = $('#music');
@@ -52,10 +55,15 @@ function renderText() {
   $('meta[name="description"]').content = 'Thiệp cưới của ' + wedding.groom.fullName + ' và ' + wedding.bride.fullName;
   $$('[data-groom-name]').forEach((name) => { name.textContent = wedding.groom.shortName; });
   $$('[data-bride-name]').forEach((name) => { name.textContent = wedding.bride.shortName; });
-  const openingDate = $('#opening-date');
-  openingDate.dateTime = wedding.events.reception.at;
-  openingDate.textContent = formatDate(wedding.events.reception.at, { day: 'numeric', month: 'long', year: 'numeric' });
-  setText('[data-invitation-date]', openingDate.textContent);
+  const dates = new Intl.DateTimeFormat(wedding.locale, {
+    timeZone: wedding.timezone, day: 'numeric', month: 'long', year: 'numeric'
+  });
+  const firstDay = new Date(firstReception);
+  const lastDay = new Date(receptions.at(-1).at);
+  const openingDates = receptions.length === 1 ? dates.format(firstDay)
+    : dates.formatRange?.(firstDay, lastDay) ?? `${dates.format(firstDay)} – ${dates.format(lastDay)}`;
+  setText('#opening-date', openingDates);
+  setText('[data-invitation-date]', openingDates);
   const initials = [wedding.groom, wedding.bride].map(({ shortName }) => shortName.split(/\s+/).at(-1)[0]);
   const seal = $('.gate-card__seal');
   seal.firstChild.textContent = initials[0];
@@ -177,46 +185,21 @@ function renderCeremonies() {
     wrapper.append(block);
     list.append(wrapper);
   }
-  const dateBlock = makeDateBlock(wedding.events.reception, 'date-block--reception');
-  dateBlock.id = 'reception-date-block';
-  $('.date-block__label', dateBlock).textContent = isDateOnly(wedding.events.reception.at)
-    ? 'Tiệc cưới sẽ diễn ra vào ngày'
-    : 'Tiệc cưới sẽ diễn ra vào lúc';
-  $('#reception-date-block').replaceWith(dateBlock);
-
-  const reception = wedding.events.reception;
-  const hours = $('#reception-hours');
-  for (const [label, value] of [['Đón khách', reception.welcomeAt], ['Khai tiệc', reception.at]]) {
-    const time = eventTime(value);
-    if (!time) continue;
-    const entry = document.createElement('div');
-    const title = document.createElement('dt');
-    const description = document.createElement('dd');
-    title.textContent = label;
-    description.textContent = time;
-    entry.append(title, description);
-    hours.append(entry);
-  }
-  hours.hidden = !hours.childElementCount;
+  const dates = $('#reception-dates');
+  dates.replaceChildren(...receptions.map((event) => {
+    const block = makeDateBlock({ ...event, label: '' }, 'date-block--reception');
+    const welcome = eventTime(event.welcomeAt);
+    if (welcome) {
+      const text = document.createElement('p');
+      text.className = 'date-block__venue';
+      text.textContent = 'Đón khách ' + welcome;
+      block.append(text);
+    }
+    return block;
+  }));
 }
 
 const cinematicEase = 'cubic-bezier(.22, 1, .36, 1)';
-
-function pageTurnEase(progress) {
-  // Solve the CSS timing curve's x coordinate before evaluating y.
-  if (progress <= 0 || progress >= 1) return progress;
-  let low = 0;
-  let high = 1;
-  for (let i = 0; i < 12; i += 1) {
-    const t = (low + high) / 2;
-    const s = 1 - t;
-    const x = 3 * s * s * t * .42 + 3 * s * t * t * .37 + t ** 3;
-    if (x < progress) low = t;
-    else high = t;
-  }
-  const t = (low + high) / 2;
-  return 3 * (1 - t) * t * t + t ** 3;
-}
 
 function photoRect(element, image, contain) {
   const box = element.getBoundingClientRect();
@@ -235,100 +218,55 @@ function photoRect(element, image, contain) {
 
 function renderGallery() {
   const stage = $('#gallery-stage');
-  const book = $('.photo-book', stage);
-  const leaf = $('.book-leaf', book);
-  const leftPage = $('.book-page--left', book);
-  const rightPage = $('.book-page--right', book);
-  const photoButton = $('.book-photo', book);
-  const bookImage = $('img', photoButton);
-  const bookDate = $('.book-date', rightPage);
   const viewer = stage.closest('.gallery-viewer');
-  const progressBar = $('.gallery-progress span', viewer);
+  const photos = wedding.gallery.map((item, index) => ({
+    src: typeof item === 'string' ? item : item.src,
+    alt: (typeof item === 'object' && item.alt) || 'Ảnh cưới ' + (index + 1),
+    image: null
+  }));
+  const total = photos.length;
   const dialog = $('#gallery-dialog');
   const dialogShell = $('.dialog-shell', dialog);
   const lightboxImage = $('#lightbox-image');
   const lightboxPhoto = lightboxImage.parentElement;
   const lightboxThumbs = $('#lightbox-thumbnails');
-  const autoplay = $('#gallery-autoplay');
-  const previousButton = $('#gallery-prev');
-  const nextButton = $('#gallery-next');
-  const total = wedding.gallery.length;
-  if (!total) {
-    viewer.hidden = true;
-    return;
-  }
-
-  const autoDuration = 5500;
-  const stripCount = 8;
+  const previous = $('#lightbox-prev');
+  const next = $('#lightbox-next');
   const canAnimate = typeof Element.prototype.animate === 'function';
-  const wrap = (index) => ((index % total) + total) % total;
-  const shortestDistance = (distance) => wrap(distance + total / 2) - total / 2;
-  let current = 0;
-  let frame = 0;
-  let wakeTimer = 0;
-  let turn = null;
-  let move = null;
-  let drag = null;
-  let dragDirty = false;
-  let suppressClick = false;
-  let inView = !('IntersectionObserver' in window);
-  let autoPaused = true;
-  let holdUntil = 0;
-  let elapsed = 0;
-  let clock = null;
   let displayed = -1;
   let lightboxRequest = 0;
   let flight = null;
   let crossfade = null;
   let closing = false;
 
-  for (const image of $$('.book-scene, .book-foreground-scene', stage)) image.src = wedding.albumScene;
-  for (const [position, index] of Object.entries(wedding.albumTablePhotos)) {
-    $(`[data-table-photo="${position}"] img`, stage).src = wedding.gallery[index];
-  }
-  const initials = [wedding.groom, wedding.bride].map(({ shortName }) => shortName.split(/\s+/).at(-1)[0]);
-  $('.table-box-monogram', stage).textContent = initials.join(' & ');
-  positionTableArt(stage);
-  bookDate.dateTime = wedding.events.reception.at;
-  bookDate.textContent = formatDate(bookDate.dateTime, { day: '2-digit', month: '2-digit', year: 'numeric' }).replaceAll('/', ' · ');
-  const photos = wedding.gallery.map((src) => ({ src, image: null }));
-  setImageFallback(bookImage, 'Ảnh trong album');
-  bookImage.addEventListener('load', () => sizeInk(photoButton, bookImage));
-
-  const strips = Array.from({ length: stripCount }, (_, index) => {
-    const strip = document.createElement('div');
-    strip.className = 'book-strip';
-    const front = document.createElement('div');
-    front.className = 'book-face';
-    front.style.setProperty('--slice', index);
-    const back = document.createElement('div');
-    back.className = 'book-face book-face--back';
-    back.style.setProperty('--slice', stripCount - index - 1);
-    strip.append(front, back);
-    leaf.append(strip);
-    return { strip, front, back };
-  });
-  leaf.style.setProperty('--strips', stripCount);
-
-  const thumbs = wedding.gallery.map((src, index) => {
+  const coverflow = createCoverflow(viewer, photos, { options: wedding.albumOptions, reducedMotion, openPhoto });
+  const thumbs = photos.map((photo, index) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset.index = index;
     button.setAttribute('aria-label', 'Chọn ảnh ' + (index + 1));
     const image = document.createElement('img');
     image.alt = '';
     image.decoding = 'async';
     image.loading = 'lazy';
-    setImageFallback(image, 'Ảnh thu nhỏ');
-    if (!('IntersectionObserver' in window)) image.src = src;
+    if (!('IntersectionObserver' in window)) image.src = photo.src;
     button.append(image);
-    button.addEventListener('click', () => select(index));
+    button.addEventListener('click', () => selectLightbox(index));
     lightboxThumbs.append(button);
     return button;
   });
+  if ('IntersectionObserver' in window) {
+    const thumbObserver = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        $('img', target).src = photos[thumbs.indexOf(target)].src;
+        thumbObserver.unobserve(target);
+      }
+    }, { root: lightboxThumbs, rootMargin: '0px 72px' });
+    thumbs.forEach((thumb) => thumbObserver.observe(thumb));
+  }
 
   function loadPhoto(index) {
-    const photo = photos[wrap(index)];
+    const photo = photos[coverflow.indexAt(index)];
     if (!photo.image) {
       photo.image = new Image();
       photo.image.decoding = 'async';
@@ -341,176 +279,31 @@ function renderGallery() {
     for (const offset of [-1, 0, 1]) loadPhoto(index + offset);
   }
 
-  function sizeInk(mount, image) {
-    const ratio = image?.naturalWidth / image?.naturalHeight;
-    if (!Number.isFinite(ratio) || ratio <= 0) return;
-    const width = Math.min(90, Math.max(72, ratio * 86));
-    const height = Math.min(76, Math.max(61, width / ratio));
-    mount.style.setProperty('--ink-width', `${width}%`);
-    mount.style.setProperty('--ink-height', `${height}%`);
-  }
-
-  function showSpread(left) {
-    if (bookImage.getAttribute('src') !== photos[left].src) {
-      bookImage.classList.remove('image-fallback');
-      bookImage.src = photos[left].src;
-    }
-    sizeInk(photoButton, photos[left].image);
-    photoButton.setAttribute('aria-label', 'Mở ảnh lớn ' + (left + 1) + ' trên ' + total);
-    $('.book-folio', leftPage).textContent = pad(left + 1);
-  }
-
-  function makePageArt(type, index) {
-    const art = document.createElement('div');
-    art.className = 'book-art book-art--' + type;
-    if (type !== 'photo') {
-      art.append($('.book-imprint', rightPage).cloneNode(true));
-      return art;
-    }
-    const folio = document.createElement('span');
-    folio.className = 'book-folio';
-    folio.textContent = pad(index + 1);
-    const mount = document.createElement('div');
-    mount.className = 'book-photo-print';
-    sizeInk(mount, photos[index].image);
-    const image = document.createElement('img');
-    image.alt = '';
-    image.src = photos[index].src;
-    mount.append(image);
-    art.append(mount, folio);
-    return art;
-  }
-
-  function paintLeaf(progress) {
-    turn.progress = progress;
-    const angleProgress = turn.direction > 0 ? progress : 1 - progress;
-    paintAlbumLeaf(book, strips, angleProgress);
-  }
-
-  function startTurn(next, direction) {
-    turn = { next, direction, progress: 0 };
-    const front = makePageArt('title');
-    const back = makePageArt('photo', direction > 0 ? next : current);
-    for (const strip of strips) {
-      strip.front.replaceChildren(front.cloneNode(true));
-      strip.back.replaceChildren(back.cloneNode(true));
-    }
-    showSpread(direction > 0 ? current : next);
-    book.classList.add('is-turning');
-    leaf.hidden = false;
-    paintLeaf(0);
-  }
-
-  function finishTurn(commit) {
-    if (!turn) return;
-    if (commit) current = turn.next;
-    move = null;
-    turn = null;
-    leaf.hidden = true;
-    book.classList.remove('is-turning');
-    showSpread(current);
-    updateSelection();
-    refreshMotion();
-  }
-
-  function autoplayAllowed() {
-    const focused = document.activeElement;
-    return total > 1 && inView && !document.hidden && !reducedMotion.matches && !autoPaused
-      && !drag && !turn && !dialogSession
-      && (!viewer.contains(focused) || focused === autoplay || !focused.matches(':focus-visible'));
-  }
-
-  function paintProgress() {
-    progressBar.style.transform = 'scaleX(' + Math.min(1, elapsed / autoDuration) + ')';
-  }
-
-  function requestFrame() {
-    if (!frame) frame = requestAnimationFrame(tick);
-  }
-
-  function refreshMotion() {
-    autoplay.hidden = reducedMotion.matches || total < 2;
-    window.clearTimeout(wakeTimer);
-    const now = performance.now();
-    const allowed = autoplayAllowed();
-    if (!allowed || now < holdUntil) clock = null;
-    if (allowed && now < holdUntil) {
-      wakeTimer = window.setTimeout(refreshMotion, holdUntil - now + 1);
-    }
-    if (inView && !document.hidden && (move || dragDirty || (allowed && now >= holdUntil))) requestFrame();
-  }
-
-  function tick(now) {
-    frame = 0;
-    if (!inView || document.hidden) return;
-    if (dragDirty) renderDrag();
-    if (move) {
-      const progress = Math.max(0, Math.min(1, (now - move.start) / move.duration));
-      paintLeaf(move.from + (move.end - move.from) * pageTurnEase(progress));
-      if (progress === 1) finishTurn(move.end === 1);
-    }
-    const allowed = autoplayAllowed() && performance.now() >= holdUntil;
-    if (allowed) {
-      elapsed += clock === null ? 0 : now - clock;
-      clock = now;
-      if (elapsed >= autoDuration) select(current + 1, { manual: false, direction: 1 });
-      else paintProgress();
-    } else clock = null;
-    if (move || dragDirty || allowed) requestFrame();
-  }
-
-  function settleTurn(commit, duration) {
-    if (!turn) return;
-    if (!inView || document.hidden || reducedMotion.matches) {
-      finishTurn(commit);
-      return;
-    }
-    move = { from: turn.progress, end: Number(commit), start: performance.now(), duration };
-    requestFrame();
-  }
-
-  function resetClock(manual) {
-    elapsed = 0;
-    clock = null;
-    if (manual) holdUntil = performance.now() + 8000;
-    paintProgress();
-  }
-
-  function updateSelection() {
-    const count = (current + 1) + ' / ' + total;
-    setText('#gallery-count', count);
-    setText('#lightbox-count', count);
+  function updateLightboxSelection() {
+    const index = coverflow.index;
+    setText('#lightbox-count', (index + 1) + ' / ' + total);
+    previous.disabled = coverflow.indexAt(index - 1) === index;
+    next.disabled = coverflow.indexAt(index + 1) === index;
+    lightboxThumbs.hidden = total < 2;
     thumbs.forEach((button, i) => {
-      const selected = i === current;
-      button.classList.toggle('is-active', selected);
-      button.setAttribute('aria-current', String(selected));
+      button.classList.toggle('is-active', i === index);
+      if (i === index) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
     });
-    previousButton.hidden = nextButton.hidden = total < 2;
-    rightPage.disabled = total < 2;
   }
 
-  function select(index, { manual = true, direction = Math.sign(shortestDistance(index - current)) } = {}) {
-    if (closing || turn) return;
-    const next = wrap(index);
-    if (next === current) return;
-    resetClock(manual);
-    preloadNearby(next);
-    if (dialog.open || reducedMotion.matches) {
-      current = next;
-      showSpread(current);
-      updateSelection();
-      if (dialog.open) syncLightbox(direction);
-    } else {
-      startTurn(next, direction);
-      settleTurn(true, manual ? 820 : 920);
-    }
-    refreshMotion();
+  function selectLightbox(index, direction = Math.sign(index - coverflow.index)) {
+    if (closing || !dialog.open || coverflow.indexAt(index) === coverflow.index) return;
+    clearFlight();
+    coverflow.show(index);
+    updateLightboxSelection();
+    syncLightbox(direction);
   }
 
   function displayLightbox(index) {
     displayed = index;
     lightboxImage.classList.remove('image-fallback');
-    lightboxImage.alt = 'Ảnh cưới ' + (index + 1) + ' trên ' + total;
+    lightboxImage.alt = photos[index].alt;
     lightboxImage.src = photos[index].src;
   }
 
@@ -524,7 +317,7 @@ function renderGallery() {
   }
 
   async function syncLightbox(direction = 0) {
-    const index = current;
+    const index = coverflow.index;
     const request = ++lightboxRequest;
     const active = thumbs[index];
     lightboxThumbs.scrollLeft += active.getBoundingClientRect().left - lightboxThumbs.getBoundingClientRect().left
@@ -562,8 +355,8 @@ function renderGallery() {
     }, () => {});
   }
 
-  function galleryPhotoRect() {
-    const rect = photoRect(bookImage, bookImage, false);
+  function galleryPhotoRect(image = coverflow.activeCard.image) {
+    const rect = photoRect(image, image, false);
     return rect && rect.top < window.innerHeight && rect.top + rect.height > 0 ? rect : null;
   }
 
@@ -613,20 +406,14 @@ function renderGallery() {
     }, () => {});
   }
 
-  setImageFallback(lightboxImage, 'Ảnh trong album');
-  rightPage.addEventListener('click', (event) => {
-    if (!suppressClick || event.detail === 0) select(current + 1, { direction: 1 });
-  });
-  photoButton.addEventListener('click', (event) => {
-    if ((suppressClick && event.detail !== 0) || turn || dialog.open) return;
-    const source = galleryPhotoRect();
-    resetClock(true);
-    if (!openDialog(dialog, photoButton)) return;
+  function openPhoto(button, image) {
+    const source = galleryPhotoRect(image);
+    if (!openDialog(dialog, button)) return;
+    coverflow.setLightboxOpen(true);
+    updateLightboxSelection();
     syncLightbox();
-    const destination = photoRect(lightboxPhoto, bookImage, true);
-    animateLightbox(source, destination, bookImage, false);
-    refreshMotion();
-  });
+    animateLightbox(source, photoRect(lightboxPhoto, image, true), image, false);
+  }
 
   async function requestClose() {
     if (!dialog.open || closing) return;
@@ -634,100 +421,26 @@ function renderGallery() {
     lightboxRequest += 1;
     clearCrossfade();
     const origin = clearFlight() || photoRect(lightboxPhoto, lightboxImage, true);
-    const destination = displayed === current ? galleryPhotoRect() : null;
+    const destination = displayed === coverflow.index ? galleryPhotoRect() : null;
     dialog.classList.add('is-closing');
     await animateLightbox(origin, destination, lightboxImage, true);
     closeDialog(dialog);
     dialog.classList.remove('is-closing');
     closing = false;
     displayed = -1;
-    if (stage.contains(document.activeElement)) photoButton.focus({ preventScroll: true });
-    refreshMotion();
+    coverflow.activeCard.button.focus({ preventScroll: true });
+    coverflow.setLightboxOpen(false);
   }
 
-  stage.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0) return;
-    suppressClick = false;
-    if (turn || total < 2 || !event.target.closest('.book-page')) return;
-    drag = {
-      id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0,
-      lastTime: event.timeStamp, velocity: 0, active: false
-    };
-    refreshMotion();
-  }, { passive: true });
-
-  function renderDrag() {
-    dragDirty = false;
-    if (!drag?.active || !turn || reducedMotion.matches) return;
-    paintLeaf(Math.max(0, Math.min(.97, -drag.dx * drag.direction / drag.width)));
-  }
-
-  stage.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const dx = event.clientX - drag.x;
-    const elapsed = event.timeStamp - drag.lastTime;
-    if (elapsed > 0) drag.velocity = drag.velocity * .45 + (dx - drag.dx) / elapsed * .55;
-    drag.dx = dx;
-    drag.lastTime = event.timeStamp;
-    const dy = event.clientY - drag.y;
-    if (!drag.active) {
-      if (Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx)) {
-        drag = null;
-        refreshMotion();
-        return;
-      }
-      if (Math.abs(dx) < 8) return;
-      const direction = dx < 0 ? 1 : -1;
-      stage.setPointerCapture(event.pointerId);
-      drag.active = true;
-      drag.direction = direction;
-      drag.width = stage.clientWidth * .42;
-      if (!reducedMotion.matches) {
-        const next = wrap(current + direction);
-        preloadNearby(next);
-        startTurn(next, direction);
-      }
-      stage.classList.add('is-dragging');
-    }
-    dragDirty = true;
-    requestFrame();
-  }, { passive: true });
-
-  function endDrag(event) {
-    if (!drag || event.pointerId !== drag.id) return;
-    const { active, dx, direction, velocity, lastTime } = drag;
-    const flick = event.timeStamp - lastTime < 85 ? velocity * 85 : 0;
-    if (dragDirty) renderDrag();
-    suppressClick = active;
-    drag = null;
-    stage.classList.remove('is-dragging');
-    if (!active) {
-      refreshMotion();
-      return;
-    }
-    const travel = -(dx + flick) * direction;
-    const commit = event.type === 'pointerup' && -dx * direction >= 32
-      && travel >= Math.max(50, stage.clientWidth * .12);
-    resetClock(true);
-    if (turn) settleTurn(commit, commit ? 340 + (1 - turn.progress) * 200 : 390);
-    else if (commit) select(current + direction, { direction });
-    refreshMotion();
-  }
-  stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
-  stage.addEventListener('lostpointercapture', (event) => {
-    if (event.target === stage) endDrag(event);
+  setImageFallback(lightboxImage, 'Ảnh trong album');
+  previous.addEventListener('click', () => selectLightbox(coverflow.index - 1, -1));
+  next.addEventListener('click', () => selectLightbox(coverflow.index + 1, 1));
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const direction = event.key === 'ArrowLeft' ? -1 : 1;
+    selectLightbox(coverflow.index + direction, direction);
   });
-  stage.addEventListener('pointerleave', () => {
-    if (drag && !drag.active) {
-      drag = null;
-      refreshMotion();
-    }
-  });
-
-  for (const [selector, direction] of [['#gallery-prev', -1], ['#gallery-next', 1], ['#lightbox-prev', -1], ['#lightbox-next', 1]]) {
-    $(selector).addEventListener('click', () => select(current + direction, { direction }));
-  }
 
   let lightboxDrag;
   lightboxPhoto.addEventListener('pointerdown', (event) => {
@@ -738,82 +451,34 @@ function renderGallery() {
   lightboxPhoto.addEventListener('pointerup', (event) => {
     if (event.pointerId !== lightboxDrag?.id) return;
     const dx = event.clientX - lightboxDrag.x;
-    if (Math.abs(dx) > Math.max(45, Math.abs(event.clientY - lightboxDrag.y))) select(current + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > Math.max(45, Math.abs(event.clientY - lightboxDrag.y))) {
+      const direction = dx < 0 ? 1 : -1;
+      selectLightbox(coverflow.index + direction, direction);
+    }
     lightboxDrag = null;
   });
   lightboxPhoto.addEventListener('lostpointercapture', () => { lightboxDrag = null; });
-
-  const useArrows = (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const direction = event.key === 'ArrowLeft' ? -1 : 1;
-    select(current + direction, { direction });
-  };
-  viewer.addEventListener('keydown', useArrows);
-  dialog.addEventListener('keydown', useArrows);
-
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      inView = entry.intersectionRatio >= .48;
-      if (entry.isIntersecting) preloadNearby(current);
-      if (!inView && move) finishTurn(move.end === 1);
-      refreshMotion();
-    }, { threshold: [0, .48] }).observe(stage);
-
-    const thumbObserver = new IntersectionObserver((entries) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
-        $('img', target).src = photos[Number(target.dataset.index)].src;
-        thumbObserver.unobserve(target);
-      }
-    }, { root: lightboxThumbs, rootMargin: '0px 72px' });
-    thumbs.forEach((thumb) => thumbObserver.observe(thumb));
-  } else preloadNearby(current);
-
-  const fitScene = () => fitAlbumBook(stage, book, leftPage, rightPage);
-  if ('ResizeObserver' in window) new ResizeObserver(fitScene).observe(stage);
-  else window.addEventListener('resize', fitScene, { passive: true });
-
-  const syncAutoplay = () => {
-    const label = autoPaused ? 'Tự động lật trang' : 'Tạm dừng lật trang';
-    autoplay.classList.toggle('is-paused', autoPaused);
-    autoplay.setAttribute('aria-label', label);
-    autoplay.title = label;
-    if (reducedMotion.matches) {
-      if (turn) finishTurn(move?.end === 1);
-      clearFlight();
-      clearCrossfade();
-    }
-    refreshMotion();
-  };
-  autoplay.addEventListener('click', () => {
-    autoPaused = !autoPaused;
-    syncAutoplay();
+  reducedMotion.addEventListener('change', () => {
+    if (!reducedMotion.matches) return;
+    clearFlight();
+    clearCrossfade();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && move) finishTurn(move.end === 1);
-    refreshMotion();
-  });
-  viewer.addEventListener('focusin', refreshMotion);
-  viewer.addEventListener('focusout', () => queueMicrotask(refreshMotion));
-  reducedMotion.addEventListener('change', syncAutoplay);
-  fitScene();
-  showSpread(current);
-  updateSelection();
-  syncAutoplay();
+
   return requestClose;
 }
 
 function renderCalendar() {
   const calendar = $('#calendar');
-  const reception = wedding.events.reception.at;
-  const year = Number(formatDate(reception, { year: 'numeric' }));
-  const month = Number(formatDate(reception, { month: 'numeric' })) - 1;
-  const receptionDay = Number(formatDate(reception, { day: 'numeric' }));
+  const year = Number(formatDate(firstReception, { year: 'numeric' }));
+  const month = Number(formatDate(firstReception, { month: 'numeric' })) - 1;
   setText('#calendar-title', 'Tháng ' + (month + 1) + ' · ' + year);
-  const ceremonyDays = [wedding.events.brideCeremony, wedding.events.groomCeremony]
-    .filter(({ at }) => formatDate(at, { month: 'numeric', year: 'numeric' }) === formatDate(reception, { month: 'numeric', year: 'numeric' }))
+  const monthFormat = { month: 'numeric', year: 'numeric' };
+  const calendarMonth = formatDate(firstReception, monthFormat);
+  const daysInCalendar = (events) => events
+    .filter(({ at }) => formatDate(at, monthFormat) === calendarMonth)
     .map(({ at }) => Number(formatDate(at, { day: 'numeric' })));
+  const receptionDays = daysInCalendar(receptions);
+  const ceremonyDays = daysInCalendar([wedding.events.brideCeremony, wedding.events.groomCeremony]);
   const firstDay = new Date(Date.UTC(year, month, 1)).getUTCDay();
   const mondayOffset = (firstDay + 6) % 7;
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -836,7 +501,7 @@ function renderCalendar() {
   for (let date = 1; date <= daysInMonth; date += 1) {
     const cell = document.createElement('span');
     cell.className = 'calendar__day';
-    if (date === receptionDay) cell.classList.add('is-reception');
+    if (receptionDays.includes(date)) cell.classList.add('is-reception');
     if (ceremonyDays.includes(date)) cell.classList.add('is-ceremony');
     const number = document.createElement('span');
     number.textContent = date;
@@ -845,13 +510,16 @@ function renderCalendar() {
   }
   wrapper.append(week, days);
   calendar.replaceChildren(wrapper);
-  const start = new Date(reception);
-  const { end, venue, label } = wedding.events.reception;
+  $('#calendar-links').replaceChildren(...receptions.map(makeReceptionCalendarLink));
+}
+
+function makeReceptionCalendarLink({ at, end, venue, label }) {
+  const start = new Date(at);
   let dates;
-  if (isDateOnly(reception)) {
+  if (isDateOnly(at)) {
     const nextDay = new Date(start);
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-    dates = reception.replaceAll('-', '') + '/' + nextDay.toISOString().slice(0, 10).replaceAll('-', '');
+    dates = at.replaceAll('-', '') + '/' + nextDay.toISOString().slice(0, 10).replaceAll('-', '');
   } else {
     const toCalendarTime = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const eventEnd = new Date(end);
@@ -866,15 +534,31 @@ function renderCalendar() {
     details: 'Thiệp cưới ' + couple
   });
   params.set('location', venue || wedding.groom.address);
-  $('#calendar-link').href = `https://calendar.google.com/calendar/render?${params.toString()}`;
+  const link = document.createElement('a');
+  link.className = 'calendar-link';
+  link.href = 'https://calendar.google.com/calendar/render?' + params;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  const icon = document.createElement('span');
+  icon.className = 'icon-calendar';
+  icon.setAttribute('aria-hidden', 'true');
+  const date = formatDate(at, { day: '2-digit', month: '2-digit' });
+  link.append(icon, 'Thêm vào lịch ' + date);
+  return link;
 }
 
 function startCountdown() {
-  const reception = wedding.events.reception.at;
-  const allDay = isDateOnly(reception);
-  const target = Date.parse(allDay ? reception + 'T00:00:00+07:00' : reception);
+  const sessions = receptions.map(({ at }) => {
+    const allDay = isDateOnly(at);
+    return {
+      allDay,
+      target: Date.parse(allDay ? at + 'T00:00:00+07:00' : at),
+      heading: 'Đếm ngược đến tiệc ' + formatDate(at, { day: '2-digit', month: '2-digit' })
+    };
+  });
   const countdown = $('#countdown');
   const panel = $('.countdown-panel');
+  const heading = $('#countdown-label');
   const numbers = ['Ngày', 'Giờ', 'Phút', 'Giây'].map((label) => {
     const item = document.createElement('span');
     item.className = 'countdown__item';
@@ -890,22 +574,24 @@ function startCountdown() {
   let timer;
   function update() {
     const now = Date.now();
-    const diff = Math.max(0, target - now);
-    const seconds = Math.floor(diff / 1000);
+    const session = sessions.find(({ target }) => target > now);
+    const seconds = session ? Math.ceil((session.target - now) / 1000) : 0;
     const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
     values.forEach((value, index) => {
       const next = index ? pad(value) : String(value);
       if (numbers[index].textContent !== next) numbers[index].textContent = next;
     });
-    if (diff !== 0) return true;
-    const today = allDay && now < target + 86400000;
+    if (session) {
+      if (heading.textContent !== session.heading) heading.textContent = session.heading;
+      return true;
+    }
+    const today = sessions.some(({ allDay, target }) => allDay && now < target + 86400000);
     panel.classList.add('is-past');
     setText('#countdown-label', today ? 'Hôm nay là ngày tiệc cưới' : 'Ngày vui đã diễn ra');
     setText('#countdown-message', today ? 'Cảm ơn bạn đã đến chung vui.' : 'Cảm ơn bạn đã cùng lưu giữ kỷ niệm này.');
     clearInterval(timer);
     return false;
   }
-  setText('#countdown-label', allDay ? 'Đếm ngược đến ngày tiệc' : 'Đếm ngược đến giờ tiệc');
   if (update()) timer = window.setInterval(update, 1000);
 }
 
@@ -1281,7 +967,8 @@ function init() {
   renderCeremonies();
   wireVenue();
   let closeGallery;
-  whenNearViewport($('#gallery-stage'), () => { closeGallery = renderGallery(); });
+  if (wedding.gallery.length) whenNearViewport($('#gallery-stage'), () => { closeGallery = renderGallery(); });
+  else $('#gallery').hidden = true;
   renderCalendar();
   startCountdown();
   wireRsvp();
