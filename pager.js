@@ -61,18 +61,24 @@ function wireAutoScroll(invitation, button, reducedMotion) {
   let active = false;
   let playing = false;
   let frame;
-  let startAt;
   let previousTime;
-  let previousY;
-  let previousLimit;
-  let fractionalOffset;
+  let targetY;
+  let maxY;
+  let speed;
 
   function updateVisibility() {
     button.hidden = !active || reducedMotion.matches || atEnd();
   }
 
+  function updateScrollBounds() {
+    maxY = scrollLimit();
+    speed = Math.min(65, Math.max(45, window.innerHeight * .065));
+    if (!playing) updateVisibility();
+  }
+
   function setPlaying(value) {
     playing = value;
+    document.documentElement.classList.toggle('is-auto-scrolling', value);
     button.classList.toggle('is-scrolling', value);
     label.textContent = value ? 'Tạm dừng cuộn' : 'Tự cuộn';
     updateVisibility();
@@ -81,49 +87,31 @@ function wireAutoScroll(invitation, button, reducedMotion) {
   function pause() {
     if (!playing) return;
     cancelAnimationFrame(frame);
-    invitation.style.removeProperty('transform');
-    invitation.style.removeProperty('will-change');
     setPlaying(false);
   }
 
   function tick(now) {
-    const limit = scrollLimit();
-    const y = page.scrollTop;
-    const movedManually = limit === previousLimit && Math.abs(y - previousY) > 1;
-    if (document.body.classList.contains('is-locked') || movedManually) {
+    if (document.body.classList.contains('is-locked')) {
       pause();
       return;
     }
-    previousLimit = limit;
-    previousY = y;
-    const speed = Math.min(24, Math.max(14, window.innerHeight * .024));
-    const easeIn = .8 + .2 * Math.min(1, Math.max(0, now - startAt) / 520);
-    const elapsed = Math.max(0, Math.min(50, now - previousTime));
-    const position = Math.min(limit, y + fractionalOffset + speed * easeIn * elapsed / 1000);
-    const nativePosition = Math.round(position);
-    if (nativePosition !== Math.round(y)) {
-      window.scrollTo({ top: nativePosition, behavior: 'instant' });
-      previousY = page.scrollTop;
-    }
-    if (position === limit) {
+    const elapsed = Math.max(0, Math.min(32, now - previousTime));
+    targetY = Math.min(maxY, targetY + speed * elapsed / 1000);
+    window.scrollTo({ top: targetY, behavior: 'instant' });
+    if (targetY === maxY) {
       pause();
       return;
     }
-    // Keep native scrolling for gestures and anchors, then paint the part it rounded off.
-    fractionalOffset = position - previousY;
-    invitation.style.transform = `translate3d(0, ${-fractionalOffset}px, 0)`;
     previousTime = now;
     frame = requestAnimationFrame(tick);
   }
 
   function start() {
-    if (!active || playing || reducedMotion.matches || document.hidden || atEnd()) return;
-    startAt = performance.now();
-    previousTime = startAt;
-    previousY = page.scrollTop;
-    previousLimit = scrollLimit();
-    fractionalOffset = 0;
-    invitation.style.willChange = 'transform';
+    if (!active || playing || reducedMotion.matches || document.hidden) return;
+    updateScrollBounds();
+    targetY = Math.max(0, page.scrollTop);
+    if (maxY - targetY <= 1) return;
+    previousTime = performance.now();
     setPlaying(true);
     frame = requestAnimationFrame(tick);
   }
@@ -140,9 +128,13 @@ function wireAutoScroll(invitation, button, reducedMotion) {
     if (event.target !== button && event.target.matches('a, button, input, select, textarea, summary, iframe')) pause();
   });
   window.addEventListener('scroll', () => {
-    if (active && !playing) updateVisibility();
+    if (playing) {
+      // A scroll event can report a rounded or slightly delayed native position.
+      if (Math.abs(page.scrollTop - Math.min(targetY, maxY)) > 3) pause();
+    } else if (active) updateVisibility();
   }, { passive: true });
-  window.addEventListener('resize', updateVisibility);
+  window.addEventListener('resize', updateScrollBounds);
+  if ('ResizeObserver' in window) new ResizeObserver(updateScrollBounds).observe(invitation);
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   reducedMotion.addEventListener('change', () => {
