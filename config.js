@@ -55,7 +55,40 @@ export const wedding = {
     bride: webPhotoDirectory + 'portrait-bride.webp'
   },
   gallery: albumPhotos,
-  albumOptions: { autoplay: false, interval: 4000, loop: true },
+  albumOptions: {
+    perspective: 1100,
+    widthRatio: 44,
+    minWidth: 124,
+    maxWidth: 198,
+    aspectRatio: 2 / 3,
+    stagePadding: 40,
+    // Distance, horizontal offset (card widths), depth (px), angle, scale, opacity.
+    poses: [
+      [0, 0, 0, 0, 1, 1],
+      [1, .79, -130, 43, .94, .88],
+      [2, 1.29, -258, 57, .86, .59],
+      [3, 1.79, -398, 67, .76, .22],
+      [3.45, 2.07, -475, 72, .7, 0]
+    ],
+    preloadMargin: 400,
+    preloadRange: 3,
+    visibleThreshold: .45,
+    buttonDuration: 1050,
+    autoplayDuration: 1100,
+    snapDuration: [450, 850],
+    easing: [.4, 0, .2, 1],
+    autoplay: false,
+    autoplayDelay: 3500,
+    hoverDelay: 850,
+    interactionDelay: 4800,
+    dragSensitivity: 1,
+    directionThreshold: 8,
+    swipeThreshold: .2,
+    velocityThreshold: .35,
+    velocityWindow: 100,
+    loop: true,
+    maxQueued: 3
+  },
   audio: { src: './assets/music/wedding.mp3', enabled: false },
   gift: {
     enabled: true,

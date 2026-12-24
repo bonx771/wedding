@@ -1,6 +1,6 @@
 import { wedding } from './config.js';
 import { wireInvitation } from './pager.js';
-import { createCoverflow } from './album-coverflow.js';
+import { createCoverflow, setCoverflowGeometry } from './album-coverflow.js';
 import { connectGuestbook, createWishId } from './guestbook-store.js';
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -37,7 +37,7 @@ function setImageFallback(image, label) {
   };
 }
 
-function whenNearViewport(element, start) {
+function whenNearViewport(element, start, margin = 260) {
   if (!('IntersectionObserver' in window)) {
     start();
     return;
@@ -46,7 +46,7 @@ function whenNearViewport(element, start) {
     if (!entry.isIntersecting) return;
     observer.disconnect();
     start();
-  }, { rootMargin: '260px 0px' });
+  }, { rootMargin: `${margin}px 0px` });
   observer.observe(element);
 }
 
@@ -100,11 +100,14 @@ function wireVenue() {
   const choices = $$('[data-venue-choice]');
   const map = $('#venue-map');
   const directions = $('#directions-link');
+  const pin = $('.venue-map-label .icon-pin');
   let selected;
   let mapSource;
+  let pinMotion;
 
   function select(choice) {
     if (choice === selected) return;
+    const changing = Boolean(selected);
     selected = choice;
     const side = choice.dataset.venueChoice;
     const name = choice.textContent.trim();
@@ -120,7 +123,16 @@ function wireVenue() {
     if (map.hasAttribute('src')) map.src = mapSource;
     directions.href = 'https://www.google.com/maps/dir/?' + directionsParams;
     directions.setAttribute('aria-label', 'Chỉ đường đến ' + name + ' bằng Google Maps');
+    if (changing && !reducedMotion.matches) {
+      pinMotion?.cancel();
+      pinMotion = pin.animate?.([
+        { translate: '0 -7px', opacity: .35 },
+        { translate: '0 2px', opacity: 1, offset: .66 },
+        { translate: '0 0', opacity: 1 }
+      ], { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    }
   }
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) pinMotion?.cancel(); });
 
   for (const choice of choices) {
     choice.addEventListener('click', () => select(choice));
@@ -188,6 +200,7 @@ function renderCeremonies() {
   const dates = $('#reception-dates');
   dates.replaceChildren(...receptions.map((event) => {
     const block = makeDateBlock({ ...event, label: '' }, 'date-block--reception');
+    block.dataset.reveal = 'event';
     const welcome = eventTime(event.welcomeAt);
     if (welcome) {
       const text = document.createElement('p');
@@ -356,7 +369,7 @@ function renderGallery() {
   }
 
   function galleryPhotoRect(image = coverflow.activeCard.image) {
-    const rect = photoRect(image, image, false);
+    const rect = photoRect(image.parentElement, image, false);
     return rect && rect.top < window.innerHeight && rect.top + rect.height > 0 ? rect : null;
   }
 
@@ -967,8 +980,11 @@ function init() {
   renderCeremonies();
   wireVenue();
   let closeGallery;
-  if (wedding.gallery.length) whenNearViewport($('#gallery-stage'), () => { closeGallery = renderGallery(); });
-  else $('#gallery').hidden = true;
+  if (wedding.gallery.length) {
+    const stage = $('#gallery-stage');
+    setCoverflowGeometry(stage.closest('.gallery-viewer'), wedding.albumOptions);
+    whenNearViewport(stage, () => { closeGallery = renderGallery(); }, wedding.albumOptions.preloadMargin);
+  } else $('#gallery').hidden = true;
   renderCalendar();
   startCountdown();
   wireRsvp();

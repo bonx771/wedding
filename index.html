@@ -15,7 +15,7 @@
     <div id="invitation-gate" class="invitation-gate" role="region" aria-label="Bìa thiệp cưới">
       <div class="petal-field petal-field--gate" aria-hidden="true"></div>
       <div class="gate-stationery">
-        <div class="gate-envelope decorative-element" aria-hidden="true"></div>
+        <div class="gate-envelope decorative-element" aria-hidden="true"><span class="gate-envelope__flap"></span></div>
         <article class="gate-card">
           <img class="gate-card__botanical decorative-element" src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" decoding="async" />
           <span class="gate-card__seal" aria-hidden="true">B<span>&amp;</span>T</span>
@@ -25,6 +25,8 @@
           <p class="gate-card__salutation">Trân trọng kính mời</p>
           <button id="open-invitation" class="button button--wine gate-card__open" type="button" data-open-cover>Mở thiệp</button>
         </article>
+        <span class="gate-pocket decorative-element" aria-hidden="true"></span>
+        <div class="gate-flecks decorative-element" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
     </div>
     <main id="invitation" class="invitation" tabindex="0" aria-label="Thiệp cưới Xuân Bộ và Thu Trang" inert>
@@ -48,8 +50,8 @@
 
       <div class="ceremony-paper" data-anchor="hai-gia-dinh">
         <section id="ceremonies" class="ceremonies" aria-labelledby="ceremonies-title">
-          <div class="section-heading" data-reveal="title">
-            <h2 id="ceremonies-title" tabindex="-1">Thông tin lễ cưới</h2>
+          <div class="section-heading wedding-heading" data-reveal="title">
+            <h2 id="ceremonies-title" tabindex="-1"><span>Thông</span> <span>tin</span> <span>lễ</span> <span>cưới</span></h2>
           </div>
           <div class="sheet-botanical sheet-botanical--family decorative-element" data-reveal="fade" aria-hidden="true">
             <img src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async" />
@@ -67,7 +69,7 @@
             </article>
           </div>
           <div class="invitation-intro" data-reveal="letter">
-            <p>Trân trọng báo tin<br />lễ thành hôn của hai con</p>
+            <p class="invitation-intro__announcement"><span>Trân trọng báo tin</span> <span>lễ thành hôn của hai con</span></p>
             <p class="couple-full-names"><span id="groom-full-name"></span><i>&amp;</i><span id="bride-full-name"></span></p>
           </div>
         </section>
@@ -85,27 +87,29 @@
         </div>
         <div class="gallery-viewer" role="region" aria-roledescription="bộ ảnh" aria-label="Ảnh cưới">
           <div id="gallery-stage" class="gallery-stage">
+            <span class="gallery-stage__light" aria-hidden="true"></span>
             <div class="coverflow__scene"></div>
           </div>
+          <button class="gallery-arrow" id="gallery-prev" type="button" aria-label="Ảnh trước" hidden><span aria-hidden="true">‹</span></button>
+          <button class="gallery-arrow" id="gallery-next" type="button" aria-label="Ảnh tiếp theo" hidden><span aria-hidden="true">›</span></button>
           <div class="gallery-controls">
-            <button class="gallery-arrow" id="gallery-prev" type="button" aria-label="Ảnh trước" hidden><span aria-hidden="true">‹</span></button>
             <span id="gallery-count" class="gallery-count" aria-live="polite" aria-atomic="true"></span>
-            <button class="gallery-arrow" id="gallery-next" type="button" aria-label="Ảnh tiếp theo" hidden><span aria-hidden="true">›</span></button>
             <button id="gallery-autoplay" class="gallery-autoplay" type="button" aria-label="Tự động chuyển ảnh" hidden><span aria-hidden="true"></span></button>
           </div>
+          <div class="gallery-progress" aria-hidden="true" hidden><span></span></div>
         </div>
       </section>
 
       <div class="party-card" data-anchor="tiec-cuoi">
         <section id="reception" class="reception" aria-labelledby="reception-title">
-          <div class="section-heading" data-reveal="title">
-            <h2 id="reception-title">Thông tin tiệc cưới</h2>
+          <div class="section-heading wedding-heading wedding-heading--reception" data-reveal="title">
+            <h2 id="reception-title"><span>Thông</span> <span>tin</span> <span>tiệc</span> <span>cưới</span></h2>
           </div>
           <div class="sheet-botanical sheet-botanical--party decorative-element" data-reveal="fade" aria-hidden="true">
             <img src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" loading="lazy" decoding="async" />
           </div>
           <div id="reception-dates" class="reception-dates"></div>
-          <details class="countdown-panel" data-reveal="calendar" open>
+          <details class="countdown-panel" data-reveal="countdown" open>
             <summary id="countdown-label" class="countdown-label">Đếm ngược đến ngày vui</summary>
             <div id="countdown" class="countdown" aria-labelledby="countdown-label"></div>
             <p id="countdown-message" class="countdown-message"></p>
@@ -127,7 +131,7 @@
           <h2 id="rsvp-title">Xác nhận tham dự</h2>
           <p class="section-lead">Vui lòng cho chúng mình biết bạn có thể đến chung vui nhé.</p>
         </div>
-        <button id="rsvp-open" class="button button--wine" type="button" data-reveal>Xác nhận tham dự</button>
+        <button id="rsvp-open" class="button button--wine" type="button" data-reveal="seal">Xác nhận tham dự</button>
       </section>
 
       <section id="venue" data-anchor="dia-diem" class="venue" aria-labelledby="venue-heading">
@@ -173,16 +177,18 @@
           <span class="gift-spark gift-spark--left decorative-element" aria-hidden="true">✧</span>
           <span class="gift-spark gift-spark--right decorative-element" aria-hidden="true">✦</span>
           <button id="gift-open" class="gift-box-button" type="button" aria-label="Mở thông tin hộp quà">
-            <img src="./assets/theme/minimalism_darkred.webp" alt="" loading="lazy" decoding="async" />
+            <img src="./assets/theme/gift-white-green.webp" width="480" height="480" alt="" loading="lazy" decoding="async" />
             <span>Nhấn để mở</span>
           </button>
         </div>
         <p class="gift-note" data-reveal>Điều quý giá nhất với chúng mình là sự hiện diện và lời chúc của bạn.</p>
-        <footer id="thank-you" data-anchor="loi-cam-on" class="thank-you" data-reveal>
-          <img id="thank-you-photo" alt="Xuân Bộ và Thu Trang" width="268" height="200" loading="lazy" decoding="async" />
-          <p>Cảm ơn bạn đã dành thời gian xem thiệp.</p>
-          <p class="thank-you__names"><span data-groom-name>Xuân Bộ</span> <i>&amp;</i> <span data-bride-name>Thu Trang</span></p>
-          <button id="back-to-cover" class="button thank-you__back" type="button">Về bìa thiệp</button>
+        <footer id="thank-you" data-anchor="loi-cam-on" class="thank-you">
+          <figure class="thank-you__photo" data-reveal="film">
+            <div class="thank-you__print"><img id="thank-you-photo" alt="Xuân Bộ và Thu Trang" width="268" height="200" loading="lazy" decoding="async" /></div>
+          </figure>
+          <p data-reveal="letter">Cảm ơn bạn đã dành thời gian xem thiệp.</p>
+          <p class="thank-you__names" data-reveal="signature"><span data-groom-name>Xuân Bộ</span> <i>&amp;</i> <span data-bride-name>Thu Trang</span></p>
+          <button id="back-to-cover" class="button thank-you__back" type="button" data-reveal="seal">Về bìa thiệp</button>
         </footer>
       </section>
     </main>

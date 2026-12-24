@@ -2,12 +2,13 @@ function wireScrollReveals(invitation, reducedMotion) {
   if (!('IntersectionObserver' in window)) return;
 
   const items = [...invitation.querySelectorAll('[data-reveal]')];
-  const orderBySection = new Map();
+  const orderByRegion = new Map();
   for (const item of items) {
-    const section = item.closest('section');
-    const order = orderBySection.get(section) || 0;
-    item.style.setProperty('--reveal-delay', `${Math.min(3, order) * 75}ms`);
-    orderBySection.set(section, order + 1);
+    if (item.matches('[aria-hidden="true"]')) continue;
+    const region = item.closest('section, footer');
+    const order = orderByRegion.get(region) || 0;
+    item.style.setProperty('--reveal-delay', `${Math.min(3, order) * 65}ms`);
+    orderByRegion.set(region, order + 1);
   }
   const reveal = (item) => {
     item.classList.add('is-revealed');
@@ -203,7 +204,7 @@ export function wireInvitation(invitation, { playMusic, reducedMotion }) {
     hero.classList.add('is-entering');
     gate.classList.add('is-leaving');
     showInvitation(true);
-    openingTimer = window.setTimeout(finishOpening, 780);
+    openingTimer = window.setTimeout(finishOpening, 1200);
   });
   gate.addEventListener('animationend', (event) => {
     if (state === 'opening' && event.target === gate && event.animationName === 'gate-veil-away') finishOpening();

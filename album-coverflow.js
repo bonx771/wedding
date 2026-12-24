@@ -1,211 +1,380 @@
-const poses = [
-  { distance: 0, x: 0, z: 0, angle: 0, scale: 1, opacity: 1 },
-  { distance: 1, x: .79, z: -100, angle: 39, scale: .95, opacity: .85 },
-  { distance: 2, x: 1.31, z: -201, angle: 55, scale: .87, opacity: .54 },
-  { distance: 3, x: 1.88, z: -322, angle: 64, scale: .79, opacity: .15 },
-  { distance: 3.5, x: 2.12, z: -397, angle: 68, scale: .75, opacity: 0 }
-];
-const visibleDistance = poses.at(-1).distance;
-// The closed-form solution uses stiffness 196 and critical damping 28.
-const springRate = 14;
 const modulo = (value, total) => ((value % total) + total) % total;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const lerp = (a, b, ratio) => a + (b - a) * ratio;
+const mix = (a, b, progress) => a.map((value, i) => value + (b[i] - value) * progress);
 
-export function createCoverflow(viewer, photos, { options = {}, reducedMotion, openPhoto }) {
+export function setCoverflowGeometry(viewer, options) {
+  viewer.style.setProperty('--card-width', `clamp(${options.minWidth}px, ${options.widthRatio}cqw, ${options.maxWidth}px)`);
+  viewer.style.setProperty('--card-ratio', String(options.aspectRatio));
+  viewer.style.setProperty('--card-height-ratio', String(1 / options.aspectRatio));
+  viewer.style.setProperty('--stage-padding', `${options.stagePadding}px`);
+  viewer.style.setProperty('--coverflow-perspective', `${options.perspective}px`);
+  viewer.style.setProperty('--coverflow-easing', `cubic-bezier(${options.easing.join(',')})`);
+}
+
+function getSlidePose(offset, poses) {
+  const distance = Math.abs(offset);
+  const last = poses.at(-1);
+  const upper = poses.findIndex(([key], i) => i > 0 && key >= distance);
+  if (upper < 0) return [last[1] * Math.sign(offset), last[2], -last[3] * Math.sign(offset), last[4], 0];
+  const [from, x, z, angle, scale, opacity] = poses[upper - 1];
+  const [to, nextX, nextZ, nextAngle, nextScale, nextOpacity] = poses[upper];
+  const t = (distance - from) / (to - from);
+  const curve = t * t * (3 - 2 * t);
+  return [
+    (x + (nextX - x) * t) * Math.sign(offset),
+    z + (nextZ - z) * curve,
+    -(angle + (nextAngle - angle) * t) * Math.sign(offset),
+    scale + (nextScale - scale) * curve,
+    opacity + (nextOpacity - opacity) * curve
+  ];
+}
+
+// Evaluate the same cubic Bézier as CSS when a drag interrupts a running transition.
+function easedProgress(progress, [x1, y1, x2, y2]) {
+  const coordinate = (t, a, b) => ((1 - 3 * b + 3 * a) * t + 3 * (b - 2 * a)) * t * t + 3 * a * t;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 17; i++) {
+    const middle = (low + high) / 2;
+    if (coordinate(middle, x1, x2) < progress) low = middle;
+    else high = middle;
+  }
+  return coordinate((low + high) / 2, y1, y2);
+}
+
+export function createCoverflow(viewer, photos, { options, reducedMotion, openPhoto }) {
   const viewport = viewer.querySelector('#gallery-stage');
   const scene = viewport.querySelector('.coverflow__scene');
   const prev = viewer.querySelector('#gallery-prev');
   const next = viewer.querySelector('#gallery-next');
   const counter = viewer.querySelector('#gallery-count');
-  const autoplayButton = viewer.querySelector('#gallery-autoplay');
+  const play = viewer.querySelector('#gallery-autoplay');
+  const progress = viewer.querySelector('.gallery-progress');
   const total = photos.length;
-  const loop = options.loop !== false && total >= 8;
-  const interval = clamp(Number(options.interval) || 4000, 3500, 4500);
-  const indexAt = (value) => loop ? modulo(value, total) : clamp(value, 0, total - 1);
-  let cardWidth = 124;
-  let phase = 0;
-  let targetPhase = 0;
-  let velocity = 0;
-  let frame = 0;
-  let previousTime;
-  let current = 0;
+  const loop = options.loop !== false && total >= Math.ceil(options.poses.at(-1)[0] * 2 + 1);
+  const indexAt = (position) => loop ? modulo(position, total) : clamp(position, 0, total - 1);
+  const bound = (position) => loop ? position : indexAt(position);
+  const offsetAt = (index, position) => loop ? modulo(index - position + total / 2, total) - total / 2 : index - position;
+  const poseAt = (offset) => getSlidePose(offset, options.poses);
+  const listeners = new AbortController();
+  const on = (target, type, callback, settings) => target.addEventListener(type, callback, { ...settings, signal: listeners.signal });
+  let state = 'idle';
+  let settled = 0;
+  let visual = 0;
+  let selected = 0;
+  let pendingNavigation;
+  let motion;
+  let prepareId = 0;
+  let preparing = false;
+  let resumePreparation;
   let drag;
+  let dragFrame;
   let suppressClick = false;
   let autoplay = Boolean(options.autoplay);
-  let hoverMode = 'outside';
-  let timer;
-  let holdUntil = 0;
+  let hoverAllowed = true;
+  let hovering = false;
+  let hoverFirst = false;
   let inView = !('IntersectionObserver' in window);
-  let lightboxOpen = false;
-
-  function offsetAt(index, position) {
-    const offset = index - position;
-    return loop ? modulo(offset + total / 2, total) - total / 2 : offset;
-  }
+  let introPlayed = false;
+  let autoplayTimer;
+  let holdUntil = 0;
+  let cardWidth = options.minWidth;
 
   const cards = photos.map((photo, index) => {
     const button = document.createElement('button');
-    button.type = 'button';
     button.className = 'coverflow__card';
+    button.type = 'button';
     button.tabIndex = -1;
+    const print = document.createElement('span');
+    print.className = 'coverflow__print';
+    const initialDistance = Math.abs(offsetAt(index, 0));
+    if (initialDistance < 3) {
+      button.classList.add('is-opening-print');
+      print.style.setProperty('--print-delay', `${initialDistance * 75}ms`);
+    }
     const image = document.createElement('img');
     image.alt = photo.alt;
-    image.decoding = 'async';
     image.draggable = false;
-    image.addEventListener('error', () => { image.hidden = true; });
-    button.append(image);
-    button.addEventListener('click', (event) => {
-      if (suppressClick && event.detail !== 0) return;
-      if (index === current && phase === targetPhase && !frame && !drag) openPhoto(button, image);
-      else moveTo(Math.round(phase + offsetAt(index, phase)));
+    image.decoding = 'async';
+    print.append(image);
+    button.append(print);
+    on(button, 'click', (event) => {
+      if ((suppressClick && event.detail !== 0) || state === 'dragging') return;
+      if (index === selected && state === 'idle' && visual === settled) openPhoto(button, image);
+      else {
+        const reference = motion?.to ?? Math.round(visual);
+        navigate(reference + offsetAt(index, reference));
+      }
     });
     scene.append(button);
-    return { button, image, visible: false };
+    return { button, image, ready: false, visible: false };
   });
 
   function loadCard(position, priority = 'low') {
     const index = indexAt(position);
-    const { image } = cards[index];
-    if (priority === 'high' || !image.hasAttribute('src')) image.fetchPriority = priority;
-    if (!image.hasAttribute('src')) image.src = photos[index].src;
+    const card = cards[index];
+    if (priority === 'high' || !card.loaded) card.image.fetchPriority = priority;
+    if (!card.loaded) {
+      const image = card.image;
+      const request = new Promise(resolve => {
+        on(image, 'load', resolve, { once: true });
+        on(image, 'error', resolve, { once: true });
+      });
+      image.src = photos[index].src;
+      const decoded = image.decode ? image.decode().catch(() => request) : request;
+      card.loaded = decoded.then(() => {
+        if (!image.naturalWidth) image.hidden = true;
+        card.ready = true;
+      });
+    }
+    return card;
   }
 
-  function prepare(from, to = from) {
-    const center = Math.round(to);
-    loadCard(center, 'high');
-    loadCard(center - 1, 'high');
-    loadCard(center + 1, 'high');
-    for (let step = Math.floor(Math.min(from, to)) - 3; step <= Math.ceil(Math.max(from, to)) + 3; step += 1) {
-      loadCard(step);
+  function preload(position) {
+    for (const offset of [0, -1, 1]) loadCard(position + offset, 'high');
+    for (let distance = 2; distance <= options.preloadRange; distance++) {
+      loadCard(position - distance);
+      loadCard(position + distance);
     }
   }
 
-  function paint() {
-    cards.forEach((card, index) => {
-      const offset = offsetAt(index, phase);
-      const distance = Math.abs(offset);
-      const { button } = card;
-      const visible = distance < visibleDistance;
-      if (card.visible !== visible) {
-        card.visible = visible;
-        button.style.visibility = visible ? 'visible' : 'hidden';
-      }
-      if (!visible) return;
+  function showCard(card, visible) {
+    if (visible === card.visible) return;
+    card.visible = visible;
+    card.button.style.visibility = visible ? 'visible' : 'hidden';
+    if (!visible) card.button.style.pointerEvents = 'none';
+  }
 
-      const upper = poses.findIndex((pose, i) => i > 0 && distance <= pose.distance);
-      const a = poses[upper - 1];
-      const b = poses[upper];
-      const ratio = (distance - a.distance) / (b.distance - a.distance);
-      const side = Math.sign(offset);
-      const x = side * cardWidth * lerp(a.x, b.x, ratio);
-      const z = lerp(a.z, b.z, ratio);
-      const angle = -side * lerp(a.angle, b.angle, ratio);
-      const scale = lerp(a.scale, b.scale, ratio);
-      button.style.transform = `translate(-50%, -50%) translate3d(${x}px, 0, ${z}px) rotateY(${angle}deg) scale(${scale})`;
-      button.style.opacity = String(lerp(a.opacity, b.opacity, ratio));
-      button.style.zIndex = String(500 - Math.round(distance * 100));
-      button.style.pointerEvents = distance < 2.5 ? 'auto' : 'none';
+  function paintCard(card, [x, z, angle, scale, opacity]) {
+    const { style } = card.button;
+    style.transform = `translate3d(${x * 100 - 50}%, -50%, ${z}px) rotateY(${angle}deg) scale(${scale})`;
+    style.opacity = String(clamp(opacity, 0, 1));
+    card.image.style.setProperty('--print-x', `${x * -1.85}%`);
+    card.image.style.setProperty('--print-y', `${z * .004}%`);
+  }
+
+  function paintPosition(position, frozen, weight = 0) {
+    cards.forEach((card, index) => {
+      const offset = offsetAt(index, position);
+      let pose = poseAt(offset);
+      const correction = frozen?.get(index);
+      if (correction && weight > 0) {
+        pose = pose.map((value, i) => value + correction[i] * weight);
+      }
+      showCard(card, pose[4] > 0);
+      if (card.visible) {
+        paintCard(card, pose);
+        card.button.style.pointerEvents = Math.abs(offset) < 2.5 ? 'auto' : 'none';
+      }
     });
   }
 
-  function updateSelection(index) {
-    const shiftFocus = index !== current && cards[current].button.matches(':focus-visible');
-    current = index;
+  function updateButtons(position) {
+    prev.disabled = !loop && position === 0;
+    next.disabled = !loop && position === total - 1;
+  }
+
+  function commit(position) {
+    settled = visual = bound(position);
+    const index = indexAt(settled);
+    const shiftFocus = index !== selected && cards[selected].button.matches(':focus-visible');
+    selected = index;
     const count = `${index + 1} / ${total}`;
     if (counter.textContent !== count) counter.textContent = count;
+    progress.style.setProperty('--album-progress', (index + 1) / total);
     cards.forEach(({ button }, i) => {
-      const selected = i === index;
-      button.tabIndex = selected ? 0 : -1;
-      if (selected) button.setAttribute('aria-current', 'true');
+      const current = i === index;
+      button.tabIndex = current ? 0 : -1;
+      if (current) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
-      button.setAttribute('aria-label', `${selected ? 'Mở ảnh' : 'Chọn ảnh'} ${i + 1} trên ${total}`);
+      button.setAttribute('aria-label', `${current ? 'Mở ảnh' : 'Chọn ảnh'} ${i + 1} trên ${total}`);
+      button.style.zIndex = String(100 - Math.round(Math.abs(offsetAt(i, settled)) * 10));
     });
-    prev.disabled = !loop && index === 0;
-    next.disabled = !loop && index === total - 1;
+    updateButtons(settled);
+    paintPosition(settled);
     if (shiftFocus) cards[index].button.focus({ preventScroll: true });
   }
 
   function autoplayEnabled() {
-    return autoplay || hoverMode === 'starting' || hoverMode === 'playing';
-  }
-
-  function pauseAutoplay() {
-    autoplay = false;
-    if (hoverMode !== 'outside') hoverMode = 'paused';
+    return autoplay || (hoverAllowed && hovering);
   }
 
   function refreshAutoplay() {
-    clearTimeout(timer);
+    clearTimeout(autoplayTimer);
     const focused = document.activeElement;
-    if (!autoplayEnabled() || total < 2 || !inView || document.hidden || reducedMotion.matches || drag || frame || lightboxOpen
-        || (focused !== autoplayButton && viewer.contains(focused) && focused.matches(':focus-visible'))) return;
-    const delay = !autoplay && hoverMode === 'starting' ? 850 : interval;
-    timer = window.setTimeout(() => {
-      if (!loop && current === total - 1) {
-        pauseAutoplay();
+    if (!autoplayEnabled() || total < 2 || !inView || document.hidden || reducedMotion.matches
+        || state !== 'idle' || drag || preparing || pendingNavigation != null
+        || (focused !== play && viewer.contains(focused) && focused.matches(':focus-visible'))) return;
+    const delay = !autoplay && hoverFirst ? options.hoverDelay : options.autoplayDelay;
+    autoplayTimer = setTimeout(() => {
+      hoverFirst = false;
+      if (!loop && settled === total - 1) {
+        autoplay = false;
+        hoverAllowed = false;
         syncAutoplay();
-      } else {
-        if (hoverMode === 'starting') hoverMode = 'playing';
-        moveTo(current + 1, false);
+        return;
       }
+      navigate(settled + 1, false);
     }, Math.max(delay, holdUntil - performance.now()));
   }
 
-  function finish() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    phase = targetPhase = indexAt(targetPhase);
-    previousTime = undefined;
-    velocity = 0;
-    paint();
-    updateSelection(phase);
+  function syncAutoplay() {
+    const playing = autoplayEnabled() && !reducedMotion.matches;
+    const label = playing ? 'Tạm dừng trình chiếu' : 'Tự động chuyển ảnh';
+    play.hidden = total < 2 || reducedMotion.matches;
+    play.classList.toggle('is-paused', !playing);
+    play.setAttribute('aria-label', label);
+    play.title = label;
+    counter.setAttribute('aria-live', playing ? 'off' : 'polite');
     refreshAutoplay();
   }
 
-  function tick(time) {
-    frame = 0;
-    if (drag?.active) {
-      paint();
+  function clearMotion() {
+    if (!motion) return;
+    clearTimeout(motion.fallback);
+    viewport.classList.remove('is-shifting', 'is-reversing');
+    motion.anchor.button.classList.remove('is-arriving');
+    motion.entries.forEach(({ card }) => card.button.classList.remove('is-transitioning'));
+    motion = null;
+  }
+
+  function finishMotion() {
+    const destination = motion.to;
+    clearMotion();
+    state = 'idle';
+    commit(destination);
+    runPending();
+  }
+
+  function freezeMotion() {
+    if (!motion) return null;
+    const { from, to, entries, anchor, duration, startedAt } = motion;
+    const transition = anchor.button.getAnimations?.().find(item => item.transitionProperty === 'transform');
+    const elapsed = transition?.currentTime ?? performance.now() - startedAt;
+    const progress = easedProgress(clamp(elapsed / duration, 0, 1), options.easing);
+    visual = from + (to - from) * progress;
+    clearMotion();
+    return new Map(entries.map(({ index, start, end }) => {
+      const pose = mix(start, end, progress);
+      const reference = poseAt(offsetAt(index, visual));
+      return [index, pose.map((value, i) => value - reference[i])];
+    }));
+  }
+
+  function beginMotion(to, duration, frozen, weight) {
+    const from = visual;
+    viewport.classList.remove('is-unfolding');
+    if (reducedMotion.matches || document.hidden || Math.abs(to - from) < .002) {
+      commit(to);
+      runPending();
       return;
     }
-    const dt = Math.min(1 / 30, Math.max(0, (time - (previousTime ?? time)) / 1000));
-    previousTime = time;
-    const displacement = phase - targetPhase;
-    const slope = velocity + springRate * displacement;
-    const decay = Math.exp(-springRate * dt);
-    const remaining = (displacement + slope * dt) * decay;
-    velocity = (velocity - springRate * slope * dt) * decay;
-    phase = targetPhase + remaining;
-    if (displacement * remaining < 0 || (Math.abs(remaining) < .0025 && Math.abs(velocity) < .024)) finish();
-    else {
-      paint();
-      requestFrame();
+    const entries = [];
+    cards.forEach((card, index) => {
+      let fromOffset = offsetAt(index, from);
+      let toOffset = offsetAt(index, to);
+      if (loop && Math.abs(toOffset - fromOffset) > total / 2) {
+        // Change sides only while a card is offscreen.
+        if (poseAt(fromOffset)[4] > 0) toOffset = fromOffset - (to - from);
+        else fromOffset = toOffset + (to - from);
+      }
+      let start = poseAt(fromOffset);
+      const correction = frozen?.get(index);
+      if (correction && weight > 0) start = start.map((value, i) => value + correction[i] * weight);
+      const end = poseAt(toOffset);
+      const visible = start[4] > 0 || end[4] > 0;
+      showCard(card, visible);
+      if (!visible) return;
+      paintCard(card, start);
+      card.button.style.pointerEvents = Math.min(Math.abs(fromOffset), Math.abs(toOffset)) < 2.5 ? 'auto' : 'none';
+      // Keep layer order steady during the transition. The 3D scene sorts by depth.
+      card.button.style.zIndex = String(100 - Math.floor(Math.min(Math.abs(fromOffset), Math.abs(toOffset)) * 10));
+      entries.push({ index, card, start, end });
+    });
+
+    const anchor = cards[indexAt(to)];
+    viewport.style.setProperty('--coverflow-duration', `${duration}ms`);
+    // Commit the starting styles once before assigning all destinations together.
+    void getComputedStyle(anchor.button).transform;
+    state = 'animating';
+    motion = { from, to, entries, anchor, duration, startedAt: performance.now(), fallback: setTimeout(finishMotion, duration + 110) };
+    if (indexAt(to) !== selected) {
+      const direction = Math.sign(to - settled);
+      viewport.style.setProperty('--gallery-direction', direction);
+      viewport.classList.toggle('is-reversing', direction < 0);
+      viewport.classList.add('is-shifting');
+      anchor.button.classList.add('is-arriving');
     }
+    entries.forEach(({ card, end }) => {
+      card.button.classList.add('is-transitioning');
+      paintCard(card, end);
+    });
+    refreshAutoplay();
   }
 
-  function requestFrame() {
-    if (!frame) frame = requestAnimationFrame(tick);
-  }
-
-  function moveTo(position, manual = true, releaseVelocity = velocity) {
-    if (drag?.active) return;
-    const center = Math.round(phase);
-    const queued = clamp(position, center - 3, center + 3);
-    targetPhase = loop ? queued : indexAt(queued);
-    prev.disabled = !loop && targetPhase === 0;
-    next.disabled = !loop && targetPhase === total - 1;
-    if (manual) holdUntil = performance.now() + 6500;
-    prepare(phase, targetPhase);
-    if (reducedMotion.matches || document.hidden || phase === targetPhase) finish();
+  function requestMotion(to, duration, frozen, weight = 0) {
+    preload(Math.round(to));
+    const id = ++prepareId;
+    const target = loadCard(to, 'high');
+    const begin = () => {
+      if (id !== prepareId) return;
+      if (drag) {
+        resumePreparation = begin;
+        return;
+      }
+      resumePreparation = undefined;
+      preparing = false;
+      if (state === 'idle') beginMotion(to, duration, frozen, weight);
+    };
+    if (target.ready || reducedMotion.matches) begin();
     else {
-      velocity = clamp(releaseVelocity, -5, 5);
-      requestFrame();
+      preparing = true;
+      target.loaded.then(begin);
       refreshAutoplay();
     }
   }
 
-  viewport.addEventListener('pointerdown', (event) => {
+  function runPending() {
+    if (state !== 'idle' || drag) return;
+    if (resumePreparation) {
+      resumePreparation();
+      return;
+    }
+    if (preparing) return;
+    if (pendingNavigation == null || pendingNavigation.position === settled) {
+      pendingNavigation = null;
+      refreshAutoplay();
+      return;
+    }
+    const { position, duration } = pendingNavigation;
+    const to = settled + Math.sign(position - settled);
+    requestMotion(reducedMotion.matches ? position : to, duration);
+  }
+
+  function navigate(position, manual = true) {
+    if (state === 'dragging' || state === 'lightbox-open' || state === 'destroyed') return;
+    if (manual) holdUntil = performance.now() + options.interactionDelay;
+    const origin = motion?.to ?? settled;
+    const max = options.maxQueued;
+    const target = bound(clamp(position, origin - max, origin + max));
+    pendingNavigation = { position: target, duration: manual ? options.buttonDuration : options.autoplayDuration };
+    updateButtons(target);
+    if (state === 'idle' && preparing) {
+      prepareId++;
+      preparing = false;
+      resumePreparation = undefined;
+    }
+    runPending();
+  }
+
+  const navigationPosition = () => pendingNavigation?.position ?? motion?.to ?? settled;
+
+  function paintDrag() {
+    dragFrame = 0;
+    if (drag?.active && !reducedMotion.matches) paintPosition(visual, drag.frozen, drag.weight);
+  }
+
+  on(viewport, 'pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     if (total < 2) return;
@@ -213,146 +382,192 @@ export function createCoverflow(viewer, photos, { options = {}, reducedMotion, o
     refreshAutoplay();
   }, { passive: true });
 
-  viewport.addEventListener('pointermove', (event) => {
+  on(window, 'pointermove', (event) => {
     if (event.pointerId !== drag?.id) return;
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      endDrag(event);
+      return;
+    }
     const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
     const samples = drag.samples;
     samples.push({ dx, time: event.timeStamp });
-    while (samples.length > 2 && samples[1].time < event.timeStamp - 85) samples.shift();
+    while (samples.length > 2 && samples[1].time < event.timeStamp - options.velocityWindow) samples.shift();
     if (!drag.active) {
-      const dy = event.clientY - drag.y;
-      if (Math.abs(dy) >= 9 && Math.abs(dy) > Math.abs(dx)) {
+      if (Math.abs(dy) >= options.directionThreshold && Math.abs(dy) >= Math.abs(dx)) {
         drag = null;
-        refreshAutoplay();
+        if (state === 'idle') runPending();
         return;
       }
-      if (Math.abs(dx) < 9) return;
-      cancelAnimationFrame(frame);
-      frame = 0;
-      previousTime = undefined;
+      if (Math.abs(dx) < options.directionThreshold || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+      drag.frozen = freezeMotion();
+      pendingNavigation = null;
+      preparing = false;
+      resumePreparation = undefined;
+      prepareId++;
+      state = 'dragging';
+      viewport.classList.remove('is-unfolding');
       drag.active = true;
-      drag.origin = phase;
-      drag.anchor = Math.round(phase);
-      drag.distance = cardWidth * .86;
-      velocity = 0;
-      prepare(drag.anchor - 1, drag.anchor + 1);
-      viewport.setPointerCapture(event.pointerId);
+      drag.origin = visual;
+      drag.anchor = bound(Math.round(visual));
+      drag.distance = cardWidth * .86 / options.dragSensitivity;
+      drag.weight = 1;
+      preload(drag.anchor);
+      if (event.pointerType !== 'mouse') viewport.setPointerCapture(event.pointerId);
       viewport.classList.add('is-dragging');
     }
-    if (reducedMotion.matches) return;
-    const position = clamp(drag.origin - dx / drag.distance, drag.anchor - 1.1, drag.anchor + 1.1);
-    const edge = clamp(position, 0, total - 1);
-    phase = loop ? position : edge + (position - edge) * .22;
-    requestFrame();
+    const position = clamp(drag.origin - dx / drag.distance, drag.anchor - 1.12, drag.anchor + 1.12);
+    const edge = bound(position);
+    visual = edge + (position - edge) * .22;
+    drag.weight = Math.max(0, 1 - Math.abs(visual - drag.origin) / .36);
+    if (!dragFrame) dragFrame = requestAnimationFrame(paintDrag);
   }, { passive: true });
 
   function endDrag(event) {
     if (event.pointerId !== drag?.id) return;
-    const { active, anchor, distance, samples } = drag;
+    const { active, anchor, origin, distance, samples, frozen, weight } = drag;
+    cancelAnimationFrame(dragFrame);
+    if (active) paintDrag();
+    else dragFrame = 0;
     drag = null;
     if (!active) {
-      refreshAutoplay();
+      if (state === 'idle') runPending();
       return;
     }
+    state = 'idle';
     suppressClick = true;
     viewport.classList.remove('is-dragging');
     const first = samples[0];
     const last = samples.at(-1);
     const travel = -last.dx / distance;
-    const flick = event.timeStamp - last.time < 95 ? (first.dx - last.dx) / Math.max(1, last.time - first.time) : 0;
+    const flick = event.timeStamp - last.time < options.velocityWindow
+      ? (first.dx - last.dx) / Math.max(1, last.time - first.time) : 0;
     const direction = Math.sign(travel);
-    const commit = event.type === 'pointerup' && (Math.abs(travel) >= .3
-      || (Math.abs(travel) >= .07 && flick * direction >= .45));
-    const destination = anchor + (commit ? direction : 0);
-    moveTo(destination, true, commit ? flick * 1000 / distance : 0);
+    const advance = event.type === 'pointerup' && (Math.abs(travel) >= options.swipeThreshold
+      || (Math.abs(travel) > .055 && flick * direction >= options.velocityThreshold));
+    // An interrupted transition may already have travelled across the halfway point.
+    const destination = bound(advance ? (direction > 0 ? Math.floor(origin) + 1 : Math.ceil(origin) - 1) : anchor);
+    const [min, max] = options.snapDuration;
+    const duration = Math.round(clamp(min + Math.abs(destination - visual) * (max - min), min, max));
+    holdUntil = performance.now() + options.interactionDelay;
+    requestMotion(destination, duration, frozen, weight);
   }
-  viewport.addEventListener('pointerup', endDrag);
-  viewport.addEventListener('pointercancel', endDrag);
-  viewport.addEventListener('lostpointercapture', (event) => {
+
+  on(window, 'pointerup', endDrag);
+  on(window, 'pointercancel', endDrag);
+  on(window, 'blur', (event) => {
+    if (drag) endDrag({ pointerId: drag.id, type: event.type, timeStamp: event.timeStamp });
+  });
+  on(viewport, 'lostpointercapture', (event) => {
     if (event.target === viewport) endDrag(event);
   });
-  viewport.addEventListener('pointerleave', () => {
-    if (drag && !drag.active) {
+  on(viewport, 'pointerleave', () => {
+    if (!drag?.active && drag) {
       drag = null;
-      refreshAutoplay();
+      if (state === 'idle') runPending();
     }
   });
+  on(scene, 'transitionend', (event) => {
+    if (event.propertyName === 'transform' && event.target === motion?.anchor.button) finishMotion();
+  });
 
-  prev.addEventListener('click', () => moveTo(targetPhase - 1));
-  next.addEventListener('click', () => moveTo(targetPhase + 1));
-  viewer.addEventListener('keydown', (event) => {
+  on(prev, 'click', () => navigate(navigationPosition() - 1));
+  on(next, 'click', () => navigate(navigationPosition() + 1));
+  on(viewer, 'keydown', (event) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    moveTo(targetPhase + (event.key === 'ArrowLeft' ? -1 : 1));
+    navigate(navigationPosition() + (event.key === 'ArrowLeft' ? -1 : 1));
   });
-  viewer.addEventListener('focusin', refreshAutoplay);
-  viewer.addEventListener('focusout', () => queueMicrotask(refreshAutoplay));
-  viewer.addEventListener('pointerenter', (event) => {
+  on(viewer, 'focusin', refreshAutoplay);
+  on(viewer, 'focusout', () => queueMicrotask(refreshAutoplay));
+  on(viewer, 'pointerenter', (event) => {
     if (event.pointerType !== 'mouse') return;
-    hoverMode = 'starting';
+    hovering = hoverFirst = true;
     if (!autoplay) syncAutoplay();
   });
-  viewer.addEventListener('pointerleave', (event) => {
+  on(viewer, 'pointerleave', (event) => {
     if (event.pointerType !== 'mouse') return;
-    hoverMode = 'outside';
+    hovering = false;
     if (!autoplay) syncAutoplay();
   });
-
-  function syncAutoplay() {
-    const playing = autoplayEnabled();
-    const label = playing ? 'Tạm dừng trình chiếu' : 'Tự động chuyển ảnh';
-    autoplayButton.hidden = total < 2 || reducedMotion.matches;
-    autoplayButton.classList.toggle('is-paused', !playing);
-    autoplayButton.setAttribute('aria-label', label);
-    autoplayButton.title = label;
-    refreshAutoplay();
-  }
-  autoplayButton.addEventListener('click', () => {
-    if (autoplayEnabled()) pauseAutoplay();
-    else autoplay = true;
+  on(play, 'click', () => {
+    const wasPlaying = autoplayEnabled();
+    autoplay = hoverAllowed = !wasPlaying;
     holdUntil = 0;
     syncAutoplay();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && frame && !drag) finish();
-    else refreshAutoplay();
+  on(document, 'visibilitychange', () => {
+    if (document.hidden && motion) {
+      pendingNavigation = null;
+      finishMotion();
+    }
+    refreshAutoplay();
   });
-  reducedMotion.addEventListener('change', () => {
-    if (reducedMotion.matches && frame && !drag) finish();
+  on(reducedMotion, 'change', () => {
+    if (reducedMotion.matches && motion) finishMotion();
+    if (reducedMotion.matches) viewport.classList.remove('is-unfolding');
     syncAutoplay();
   });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      inView = entry.intersectionRatio >= .45;
-      refreshAutoplay();
-    }, { threshold: .45 }).observe(viewport);
+  function revealAlbum() {
+    if (!inView || introPlayed || !cards[0].ready) return;
+    introPlayed = true;
+    if (!reducedMotion.matches && state === 'idle' && settled === 0) viewport.classList.add('is-unfolding');
   }
-  const fit = () => {
-    cardWidth = clamp(viewport.clientWidth * .43, 124, 202);
-    viewport.style.setProperty('--card-width', `${cardWidth}px`);
-    paint();
-  };
-  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(viewport);
-  else window.addEventListener('resize', fit, { passive: true });
+  const visibility = 'IntersectionObserver' in window ? new IntersectionObserver(([entry]) => {
+    inView = entry.intersectionRatio >= options.visibleThreshold;
+    revealAlbum();
+    refreshAutoplay();
+  }, { threshold: options.visibleThreshold }) : null;
+  visibility?.observe(viewport);
+  const fit = () => { cardWidth = clamp(viewport.clientWidth * options.widthRatio / 100, options.minWidth, options.maxWidth); };
+  const resize = 'ResizeObserver' in window ? new ResizeObserver(fit) : null;
+  if (resize) resize.observe(viewport);
+  else on(window, 'resize', fit, { passive: true });
 
-  prepare(0);
+  on(window, 'pagehide', (event) => {
+    if (event.persisted) return;
+    state = 'destroyed';
+    prepareId++;
+    listeners.abort();
+    visibility?.disconnect();
+    resize?.disconnect();
+    cancelAnimationFrame(dragFrame);
+    clearTimeout(autoplayTimer);
+    clearMotion();
+  });
+
+  preload(0);
+  cards[0].loaded.then(revealAlbum);
   fit();
-  updateSelection(0);
+  commit(0);
   prev.hidden = next.hidden = total < 2;
+  progress.hidden = total < 2;
   syncAutoplay();
 
   return {
-    get index() { return current; },
-    get activeCard() { return cards[current]; },
+    get index() { return selected; },
+    get activeCard() { return cards[selected]; },
     indexAt,
     show(index) {
-      targetPhase = indexAt(index);
-      prepare(targetPhase);
-      finish();
+      prepareId++;
+      preparing = false;
+      resumePreparation = undefined;
+      pendingNavigation = null;
+      clearMotion();
+      preload(index);
+      commit(indexAt(index));
     },
     setLightboxOpen(open) {
-      lightboxOpen = open;
-      holdUntil = performance.now() + 6500;
+      if (open) {
+        viewport.classList.remove('is-unfolding');
+        prepareId++;
+        preparing = false;
+        resumePreparation = undefined;
+        pendingNavigation = null;
+        updateButtons(settled);
+      }
+      state = open ? 'lightbox-open' : 'idle';
+      holdUntil = performance.now() + options.interactionDelay;
       refreshAutoplay();
     }
   };

@@ -17,7 +17,7 @@ Thiệp chạy trực tiếp bằng Live Server. Great Vibes, Cormorant Garamond
 - `style.css` định nghĩa màu, kiểu chữ, bố cục, chuyển động và chế độ giảm chuyển động.
 - `pager.js` quản lý trạng thái mở bìa, tốc độ tự cuộn và liên kết đến từng mục. Chế độ giảm chuyển động của thiết bị sử dụng cuộn thủ công.
 - `script.js` hiển thị dữ liệu và điều khiển album, lightbox, countdown, lịch, RSVP, bản đồ, sổ lưu bút, nhạc và hộp quà.
-- `album-coverflow.js` nội suy tư thế ảnh theo vị trí kéo và dùng spring giảm chấn tới hạn để đưa ảnh vào giữa.
+- `album-coverflow.js` dùng CSS transition khi đổi ảnh và nội suy phối cảnh trực tiếp trong lúc kéo.
 - `config.js` chứa dữ liệu thiệp. `assets/` chứa ảnh, họa tiết, font và video demo cục bộ.
 
 ## Thay thông tin thiệp
@@ -28,7 +28,7 @@ Chỉnh các trường trong `config.js`:
 - `events` lưu ngày giờ, địa điểm mỗi lễ và ngày âm lịch. Mỗi buổi trong `events.receptions` có một giờ bắt đầu và một liên kết lịch riêng. Điền giờ theo ISO với múi giờ `+07:00`. Có thể đặt thêm `end` và `welcomeAt` nếu có giờ kết thúc hoặc đón khách.
 - `location.bride` và `location.groom` lưu tọa độ hai ghim **Nhà Gái** và **Nhà Trai**. Địa chỉ hiển thị lấy từ `bride.address` và `groom.address`. Nút **Chỉ đường bằng Google Maps** mở tuyến đường đến ghim đang chọn.
 - `cover`, `portraits` và `gallery` chọn ảnh cuối thiệp, hai chân dung và 14 ảnh album. Thư mục `assets/photos/real/web/` chứa bản WebP dành cho website. Có thể thay đường dẫn ảnh hiển thị trực tiếp trong cấu hình.
-- `albumOptions` đặt tự phát, thời gian giữa hai ảnh và vòng lặp. Rê chuột vào album sẽ tự chuyển ảnh khi chuột còn bên trong. Nút phát cho phép bật tự phát thủ công. Vòng lặp chỉ hoạt động khi có ít nhất 8 ảnh.
+- `albumOptions` đặt phối cảnh, tư thế từng lớp ảnh trong `poses`, thời lượng chuyển ảnh và cử chỉ vuốt. Rê chuột vào album để tự chuyển, hoặc bấm nút phát để tiếp tục tự phát khi đưa chuột ra. Nút tạm dừng tắt cả tự phát bằng chuột. Vòng lặp hoạt động khi album có đủ ảnh cho hai mép chuyển ngoài khung nhìn.
 - `audio`: đặt file nhạc của chủ thiệp vào `assets/music/wedding.mp3`, sau đó đổi `enabled` thành `true`.
 - `gift.recipients` lưu ảnh QR của cô dâu và chú rể. Trường `preview` chọn vùng ảnh hiển thị. Nút **Lưu ảnh QR** của mỗi người tải tệp gốc tương ứng.
 
