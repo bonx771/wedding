@@ -70,7 +70,7 @@ export function createCoverflow(viewer, photos, { options, reducedMotion, openPh
   let drag;
   let dragFrame;
   let suppressClick = false;
-  let autoplay = Boolean(options.autoplay);
+  let autoplay = Boolean(options.autoplay) || window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   let hoverAllowed = true;
   let hovering = false;
   let hoverFirst = false;

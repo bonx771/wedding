@@ -29,8 +29,8 @@ Chỉnh các trường trong `config.js`:
 - `location.bride` và `location.groom` lưu tọa độ hai ghim **Nhà Gái** và **Nhà Trai**. Địa chỉ hiển thị lấy từ `bride.address` và `groom.address`. Nút **Chỉ đường bằng Google Maps** mở tuyến đường đến ghim đang chọn.
 - `heroPhoto` dùng ảnh số 6 trong khung vòm sau khi mở thiệp. `coverPhotos` dùng ảnh số 11 bên trái và số 3 bên phải. `cover` dùng ảnh số 10 ở cuối thiệp.
 - `albumPhotos` trong `config.js` đặt thứ tự 16 ảnh album. Ảnh gốc nằm trong `assets/photos/real/web/`, còn thiệp tải bản WebP cùng số từ `assets/photos/real/web/optimized/`. Khi cập nhật ảnh đã có, thay bản WebP cùng số. Khi thêm ảnh mới, bổ sung bản WebP và chèn số ảnh vào vị trí muốn hiển thị trong `albumPhotos`.
-- `albumOptions` đặt phối cảnh, tư thế từng lớp ảnh trong `poses`, thời lượng chuyển ảnh và cử chỉ vuốt. Rê chuột vào album để tự chuyển, hoặc bấm nút phát để tiếp tục tự phát khi đưa chuột ra. Nút tạm dừng tắt cả tự phát bằng chuột. Vòng lặp hoạt động khi album có đủ ảnh cho hai mép chuyển ngoài khung nhìn.
-- `audio`: thiệp phát lặp bài “Lễ Đường” tại `assets/music/wedding.mp3` ngay khi mở link nếu trình duyệt cho phép. Nếu trình duyệt chặn tự phát, nhạc bắt đầu ở lần chạm đầu tiên, ví dụ khi bấm **Mở thiệp**. Nút **Nhạc nền** ở góc dưới bên phải dùng để tạm dừng hoặc nghe tiếp. Đặt `enabled: false` để tắt nhạc nền.
+- `albumOptions` đặt phối cảnh, tư thế từng lớp ảnh trong `poses`, thời lượng chuyển ảnh và cử chỉ vuốt. Album tự chuyển khi cuộn tới trên thiết bị cảm ứng hoặc khi rê chuột vào trên máy tính. Nút phát và tạm dừng nằm cạnh bộ đếm ảnh. Khi bật Giảm chuyển động, khách có thể đổi ảnh bằng tay.
+- `audio`: thiệp phát lặp bài “Lễ Đường” tại `assets/music/wedding.mp3` ngay khi mở link nếu trình duyệt cho phép. Nếu trình duyệt chặn tự phát, khách có thể chạm ngay trên bìa để bắt đầu nhạc. Nút **Nhạc nền** ở góc dưới bên phải dùng để tạm dừng hoặc nghe tiếp. Đặt `enabled: false` để tắt nhạc nền.
 - `gift.recipients` lưu ảnh QR của cô dâu và chú rể. Trường `preview` chọn vùng ảnh hiển thị. Nút **Lưu ảnh QR** của mỗi người tải tệp gốc tương ứng.
 
 ## Sổ lưu bút dùng chung

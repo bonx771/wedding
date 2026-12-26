@@ -1,6 +1,6 @@
 import { wedding } from './config.js';
 import { wireInvitation } from './pager.js';
-import { createCoverflow, setCoverflowGeometry } from './album-coverflow.js';
+import { createCoverflow, setCoverflowGeometry } from './album-coverflow.js?v=2';
 import { connectGuestbook, createWishId } from './guestbook-store.js';
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -980,11 +980,12 @@ function wireAudio() {
     musicToggle.title = active ? 'Tắt nhạc' : 'Bật nhạc';
   };
   const play = () => music.play().catch(syncToggle);
-  document.addEventListener('click', (event) => {
-    if (!event.isTrusted || musicToggle.contains(event.target)) return;
-    firstInteraction.abort();
-    if (music.paused) play();
-  }, { capture: true, signal: firstInteraction.signal });
+  const playAfterInteraction = (event) => {
+    if (event.isTrusted && music.paused && !musicToggle.contains(event.target)) play();
+  };
+  for (const event of ['touchend', 'click']) {
+    document.addEventListener(event, playAfterInteraction, { capture: true, passive: true, signal: firstInteraction.signal });
+  }
   musicToggle.addEventListener('click', () => {
     firstInteraction.abort();
     if (music.paused) play();
