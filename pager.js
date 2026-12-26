@@ -7,7 +7,7 @@ function wireScrollReveals(invitation, reducedMotion) {
     if (item.matches('[aria-hidden="true"]')) continue;
     const region = item.closest('section, footer');
     const order = orderByRegion.get(region) || 0;
-    item.style.setProperty('--reveal-delay', `${Math.min(3, order) * 65}ms`);
+    item.style.setProperty('--reveal-delay', `${Math.min(3, order) * 120}ms`);
     orderByRegion.set(region, order + 1);
   }
   const reveal = (item) => {
@@ -18,19 +18,43 @@ function wireScrollReveals(invitation, reducedMotion) {
     for (const entry of entries) {
       if (entry.isIntersecting) reveal(entry.target);
     }
-  }, { rootMargin: '0px 0px -3% 0px', threshold: .08 });
+  }, { rootMargin: '0px 0px -16% 0px', threshold: .08 });
+  const end = invitation.querySelector('.invitation-end');
+  const endObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    // The last viewport cannot scroll far enough to clear the stricter reveal margin.
+    const viewportHeight = document.documentElement.clientHeight;
+    const visible = items.filter((item) => {
+      if (item.classList.contains('is-revealed')) return false;
+      const rect = item.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < viewportHeight;
+    });
+    visible.forEach(reveal);
+  });
+
+  let failed = false;
+  function stopObserving() {
+    observer.disconnect();
+    endObserver.disconnect();
+    invitation.classList.remove('has-scroll-reveals');
+  }
 
   const syncMotion = () => {
-    observer.disconnect();
-    invitation.classList.toggle('has-scroll-reveals', !reducedMotion.matches);
-    if (reducedMotion.matches) return;
+    stopObserving();
+    if (failed || reducedMotion.matches) return;
     for (const item of items) {
       if (!item.classList.contains('is-revealed')) observer.observe(item);
     }
+    endObserver.observe(end);
+    invitation.classList.add('has-scroll-reveals');
   };
   invitation.addEventListener('focusin', (event) => {
     const item = event.target.closest('[data-reveal]');
     if (item) reveal(item);
+  });
+  window.addEventListener('error', () => {
+    failed = true;
+    stopObserving();
   });
   reducedMotion.addEventListener('change', syncMotion);
   syncMotion();
@@ -54,6 +78,22 @@ function fillPetalField(field, count) {
   field.append(petals);
 }
 
+function scatterGateParticles(field, count, spread, wax = false) {
+  const particles = document.createDocumentFragment();
+  for (let index = 0; index < count; index += 1) {
+    const piece = document.createElement('i');
+    const angle = wax ? Math.PI * (1.04 + .92 * index / (count - 1)) : index / count * Math.PI * 2 - .18;
+    const radius = spread * (.69 + (index * 7 % 11) * .037);
+    piece.style.setProperty('--burst-x', `${Math.round(Math.cos(angle) * radius)}px`);
+    piece.style.setProperty('--burst-y', `${Math.round(Math.sin(angle) * radius * 1.18)}px`);
+    piece.style.setProperty('--burst-turn', `${index % 2 ? 142 : -171}deg`);
+    piece.style.setProperty('--burst-delay', `${index * (wax ? 13 : 23) % 170}ms`);
+    piece.style.setProperty('--burst-size', `${wax ? 4 + index % 4 : 9 + index * 7 % 12}px`);
+    particles.append(piece);
+  }
+  field.replaceChildren(particles);
+}
+
 function wireAutoScroll(invitation, button, reducedMotion) {
   const label = button.querySelector('.auto-scroll-toggle__label');
   const page = document.scrollingElement;
@@ -61,6 +101,7 @@ function wireAutoScroll(invitation, button, reducedMotion) {
   const atEnd = () => scrollLimit() - page.scrollTop <= 1;
   let active = false;
   let playing = false;
+  let pendingStart;
   let frame;
   let previousTime;
   let targetY;
@@ -85,7 +126,14 @@ function wireAutoScroll(invitation, button, reducedMotion) {
     updateVisibility();
   }
 
+  function cancelPendingStart() {
+    if (!pendingStart) return;
+    clearTimeout(pendingStart.timer);
+    pendingStart = undefined;
+  }
+
   function pause() {
+    cancelPendingStart();
     if (!playing) return;
     cancelAnimationFrame(frame);
     setPlaying(false);
@@ -108,6 +156,7 @@ function wireAutoScroll(invitation, button, reducedMotion) {
   }
 
   function start() {
+    cancelPendingStart();
     if (!active || playing || reducedMotion.matches || document.hidden) return;
     updateScrollBounds();
     targetY = Math.max(0, page.scrollTop);
@@ -119,11 +168,11 @@ function wireAutoScroll(invitation, button, reducedMotion) {
 
   button.addEventListener('click', () => playing ? pause() : start());
   document.addEventListener('pointerdown', (event) => {
-    if (!button.contains(event.target)) pause();
+    if (pendingStart || !button.contains(event.target)) pause();
   }, { passive: true });
   document.addEventListener('wheel', pause, { passive: true });
   document.addEventListener('keydown', (event) => {
-    if (event.target !== button && ['Tab', ' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) pause();
+    if (pendingStart || (event.target !== button && ['Tab', ' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key))) pause();
   });
   document.addEventListener('focusin', (event) => {
     if (event.target !== button && event.target.matches('a, button, input, select, textarea, summary, iframe')) pause();
@@ -145,56 +194,92 @@ function wireAutoScroll(invitation, button, reducedMotion) {
 
   return {
     pause,
-    setActive(value, autoStart = false) {
+    setActive(value, introAnimations) {
       active = value;
       pause();
       updateVisibility();
-      if (autoStart) start();
+      if (!active || !introAnimations || reducedMotion.matches || document.hidden) return;
+      const request = { timer: undefined };
+      pendingStart = request;
+      if (!introAnimations.length) {
+        request.timer = window.setTimeout(start, 5000);
+        return;
+      }
+      Promise.allSettled(introAnimations.map(animation => animation.finished)).then(() => {
+        if (pendingStart === request) request.timer = window.setTimeout(start, 1500);
+      });
     }
   };
 }
 
-export function wireInvitation(invitation, { playMusic, reducedMotion }) {
+export function wireInvitation(invitation, { reducedMotion }) {
   const sections = [...invitation.querySelectorAll('[data-anchor]')];
   const hero = invitation.querySelector('.hero');
   const gate = document.querySelector('.invitation-gate');
   const gateButton = gate.querySelector('[data-open-cover]');
+  const flecks = gate.querySelector('.gate-flecks');
+  const bloom = gate.querySelector('.gate-bloom');
+  const gatePetals = gate.querySelector('.petal-field');
+  const heroPetals = hero.querySelector('.petal-field');
   const autoScroll = wireAutoScroll(invitation, document.querySelector('#auto-scroll-toggle'), reducedMotion);
   let state = 'opened';
   let openingTimer;
-  fillPetalField(gate.querySelector('.petal-field'), 15);
-  fillPetalField(hero.querySelector('.petal-field'), 7);
+  let flapTimer;
+  let bloomTimer;
+
+  function clearOpening() {
+    clearTimeout(openingTimer);
+    clearTimeout(flapTimer);
+    clearTimeout(bloomTimer);
+    gate.classList.remove('is-leaving', 'is-flap-raised');
+    flecks.replaceChildren();
+    bloom.replaceChildren();
+  }
 
   function closeGate() {
-    clearTimeout(openingTimer);
+    clearOpening();
     state = 'closed';
     gate.hidden = false;
     gate.inert = false;
-    gate.classList.remove('is-leaving');
     hero.classList.remove('is-entering');
+    heroPetals.replaceChildren();
+    if (!gatePetals.childElementCount) fillPetalField(gatePetals, 15);
     invitation.inert = true;
     document.body.classList.add('is-gated');
     autoScroll.setActive(false);
   }
 
   function finishOpening() {
-    clearTimeout(openingTimer);
     state = 'opened';
     gate.hidden = true;
-    gate.classList.remove('is-leaving');
+    clearOpening();
+    gatePetals.replaceChildren();
+    if (!heroPetals.childElementCount) fillPetalField(heroPetals, 7);
   }
 
   function showInvitation(openedByGuest = false) {
     invitation.inert = false;
     document.body.classList.remove('is-gated');
     if (openedByGuest) hero.querySelector('h1').focus({ preventScroll: true });
-    autoScroll.setActive(true, openedByGuest);
+    let introAnimations;
+    if (openedByGuest && !reducedMotion.matches) {
+      // Ambient petal motion repeats indefinitely and must not delay auto-scroll.
+      introAnimations = [...(gate.getAnimations?.() ?? []), ...(hero.getAnimations?.({ subtree: true }) ?? [])]
+        .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    }
+    autoScroll.setActive(true, introAnimations);
   }
+
+  window.addEventListener('error', () => {
+    if (state !== 'opened') {
+      showInvitation();
+      finishOpening();
+    }
+  });
 
   gateButton.addEventListener('click', () => {
     if (state !== 'closed') return;
     state = 'opening';
-    playMusic?.();
     gate.inert = true;
     if (reducedMotion.matches) {
       showInvitation(true);
@@ -202,11 +287,16 @@ export function wireInvitation(invitation, { playMusic, reducedMotion }) {
       return;
     }
     hero.classList.add('is-entering');
+    gatePetals.replaceChildren();
+    scatterGateParticles(flecks, 6, 72, true);
     gate.classList.add('is-leaving');
     showInvitation(true);
-    openingTimer = window.setTimeout(finishOpening, 1200);
+    flapTimer = window.setTimeout(() => gate.classList.add('is-flap-raised'), 600);
+    bloomTimer = window.setTimeout(() => scatterGateParticles(bloom, 24, Math.min(255, gate.clientWidth * .49)), 1700);
+    openingTimer = window.setTimeout(finishOpening, 2950);
   });
   gate.addEventListener('animationend', (event) => {
+    if (event.animationName === 'gate-fleck' || event.animationName === 'gate-bloom-flight') event.target.remove();
     if (state === 'opening' && event.target === gate && event.animationName === 'gate-veil-away') finishOpening();
   });
   reducedMotion.addEventListener('change', () => {
@@ -218,6 +308,8 @@ export function wireInvitation(invitation, { playMusic, reducedMotion }) {
       for (const { target, isIntersecting } of entries) target.classList.toggle('is-in-viewport', isIntersecting);
     });
     sections.forEach((section) => visibility.observe(section));
+    visibility.observe(invitation.querySelector('.calendar-paper'));
+    visibility.observe(invitation.querySelector('.gift-display'));
   }
   document.addEventListener('visibilitychange', () => document.body.classList.toggle('is-paused', document.hidden));
 

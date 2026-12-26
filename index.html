@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#858b62" />
+    <meta name="theme-color" content="#dae7d2" />
     <meta name="description" content="Thiệp cưới của Nguyễn Xuân Bộ và Nguyễn Thị Thu Trang" />
     <title>Xuân Bộ &amp; Thu Trang — Thiệp cưới</title>
     <link rel="preload" href="./assets/theme/ivory-onyx.webp" as="image" />
@@ -11,38 +11,75 @@
     <link rel="stylesheet" href="./style.css" />
     <link rel="modulepreload" href="./script.js" />
   </head>
-  <body class="is-gated">
-    <div id="invitation-gate" class="invitation-gate" role="region" aria-label="Bìa thiệp cưới">
+  <body>
+    <div id="invitation-gate" class="invitation-gate" role="region" aria-label="Bìa thiệp cưới" hidden>
       <div class="petal-field petal-field--gate" aria-hidden="true"></div>
       <div class="gate-stationery">
-        <div class="gate-envelope decorative-element" aria-hidden="true"><span class="gate-envelope__flap"></span></div>
-        <article class="gate-card">
-          <img class="gate-card__botanical decorative-element" src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" decoding="async" />
-          <span class="gate-card__seal" aria-hidden="true">B<span>&amp;</span>T</span>
-          <p class="gate-card__names"><span data-groom-name>Xuân Bộ</span><i>&amp;</i><span data-bride-name>Thu Trang</span></p>
-          <span class="gate-card__rule" aria-hidden="true"></span>
-          <p class="gate-card__date" data-invitation-date></p>
-          <p class="gate-card__salutation">Trân trọng kính mời</p>
-          <button id="open-invitation" class="button button--wine gate-card__open" type="button" data-open-cover>Mở thiệp</button>
-        </article>
-        <span class="gate-pocket decorative-element" aria-hidden="true"></span>
-        <div class="gate-flecks decorative-element" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span class="gate-cover-crest decorative-element" aria-hidden="true"></span>
+        <img class="gate-cover-flowers gate-cover-flowers--crown decorative-element" src="./assets/theme/cover-navy-flowers.webp" width="696" height="300" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <div class="gate-packet">
+          <div class="gate-envelope decorative-element" aria-hidden="true"></div>
+          <div class="gate-envelope__hinge decorative-element" aria-hidden="true"><span class="gate-envelope__flap"></span></div>
+          <div class="gate-letter decorative-element" aria-hidden="true">
+            <article class="gate-card">
+              <img class="gate-card__botanical decorative-element" src="./assets/theme/olive-botanical.webp" width="1536" height="1024" alt="" decoding="async" />
+              <p class="gate-card__names"><span data-groom-name>Xuân Bộ</span><i>&amp;</i><span data-bride-name>Thu Trang</span></p>
+              <span class="gate-card__rule" aria-hidden="true"></span>
+              <p class="gate-card__date" data-invitation-date></p>
+              <p class="gate-card__salutation">Trân trọng kính mời</p>
+            </article>
+          </div>
+          <span class="gate-pocket decorative-element" aria-hidden="true"></span>
+          <img class="gate-cover-lace decorative-element" src="./assets/theme/cover-ivory-lace.webp" width="648" height="320" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+          <div class="gate-cover-copy">
+            <p class="gate-cover-heading" lang="en">Save the Date</p>
+            <p class="gate-cover-names"><span data-groom-name>Xuân Bộ</span> <i>&amp;</i> <span data-bride-name>Thu Trang</span></p>
+            <p class="gate-cover-date" data-invitation-date></p>
+          </div>
+          <span class="gate-card__seal decorative-element" aria-hidden="true">B<span>&amp;</span>T</span>
+          <span class="gate-flecks decorative-element" aria-hidden="true"></span>
+          <span class="gate-bloom decorative-element" aria-hidden="true"></span>
+        </div>
+        <figure class="gate-cover-photo gate-cover-photo--engagement">
+          <div class="gate-cover-photo__crop">
+            <img data-cover-photo="left" alt="Ảnh cưới của Xuân Bộ và Thu Trang" loading="lazy" fetchpriority="high" decoding="async" />
+          </div>
+        </figure>
+        <span class="gate-cover-record decorative-element" aria-hidden="true"><span class="gate-cover-record__disc"></span></span>
+        <figure class="gate-cover-photo gate-cover-photo--keepsake">
+          <div class="gate-cover-photo__crop">
+            <img data-cover-photo="right" alt="Ảnh cưới của Xuân Bộ và Thu Trang" loading="lazy" decoding="async" />
+          </div>
+        </figure>
+        <img class="gate-cover-flowers gate-cover-flowers--side decorative-element" src="./assets/theme/cover-navy-flowers.webp" width="696" height="300" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <div class="gate-cover-guest">
+          <p>Trân trọng kính mời</p>
+          <button id="open-invitation" class="button button--wine gate-card__open" type="button" data-open-cover><span>Mở thiệp</span></button>
+        </div>
       </div>
     </div>
-    <main id="invitation" class="invitation" tabindex="0" aria-label="Thiệp cưới Xuân Bộ và Thu Trang" inert>
+    <main id="invitation" class="invitation" tabindex="0" aria-label="Thiệp cưới Xuân Bộ và Thu Trang">
       <section id="hero" data-anchor="bia-thiep" class="hero" aria-labelledby="hero-title">
         <div class="petal-field petal-field--hero" aria-hidden="true"></div>
-        <h1 id="hero-title" class="hero__heading" tabindex="-1">Save the Date</h1>
-        <div class="hero__portrait-pair">
-          <figure class="hero__portrait hero__portrait--groom">
-            <div class="portrait-frame">
-              <div class="portrait-crop"><img id="hero-image" alt="Chân dung chú rể Xuân Bộ" width="300" height="400" decoding="async" fetchpriority="low" /></div>
-            </div>
-            <figcaption><span class="portrait-role">Chú rể</span><span class="portrait-name" data-groom-name>Xuân Bộ</span></figcaption>
-          </figure>
-          <figure class="hero__portrait hero__portrait--bride">
-            <div class="portrait-frame"><img id="hero-secondary-image" alt="Chân dung cô dâu Thu Trang" width="300" height="400" decoding="async" fetchpriority="low" /></div>
-            <figcaption><span class="portrait-role">Cô dâu</span><span class="portrait-name" data-bride-name>Thu Trang</span></figcaption>
+        <h1 id="hero-title" class="hero__heading" tabindex="-1" lang="en">Welcome to our Wedding</h1>
+        <div class="hero__couple">
+          <p class="hero__person hero__person--groom"><span class="hero__role">Chú rể</span><strong data-groom-name>Xuân Bộ</strong></p>
+          <svg class="hero__happiness" viewBox="0 0 82 81" aria-hidden="true" focusable="false">
+            <defs><path id="wedding-happiness-half" d="M21 5v16M5 12h32M8 21h26M7 29h28v12H7zM13 42l4 7M30 42l-4 7M4 51h34M8 59h26v16H8z" /></defs>
+            <use href="#wedding-happiness-half" />
+            <use href="#wedding-happiness-half" x="40" />
+          </svg>
+          <p class="hero__person hero__person--bride"><span class="hero__role">Cô dâu</span><strong data-bride-name>Thu Trang</strong></p>
+        </div>
+        <div class="hero__feature">
+          <svg class="hero__motto" viewBox="0 0 300 150" aria-hidden="true" focusable="false">
+            <defs><path id="hero-motto-curve" d="M20 149a130 130 0 0 1 260 0" /></defs>
+            <text><textPath href="#hero-motto-curve" startOffset="50%" text-anchor="middle">LOVE NEVER FAILS</textPath></text>
+          </svg>
+          <span class="hero__spark hero__spark--left decorative-element" aria-hidden="true"></span>
+          <span class="hero__spark hero__spark--right decorative-element" aria-hidden="true"></span>
+          <figure class="hero__photo">
+            <img id="hero-photo" width="600" height="1000" alt="Ảnh chung của cô dâu và chú rể" decoding="async" fetchpriority="low" hidden />
           </figure>
         </div>
         <p id="opening-date" class="hero__date"></p>
@@ -147,7 +184,7 @@
             <iframe id="venue-map" title="Bản đồ Nhà Gái" width="400" height="230" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
             <span class="venue-map-label" aria-hidden="true"><span class="icon-pin"></span><span id="venue-map-label">Nhà Gái</span></span>
           </div>
-          <p id="venue-address" class="muted" aria-live="polite"></p>
+          <p id="venue-address" class="venue-address" aria-live="polite"></p>
           <a id="directions-link" class="button button--wine venue-directions"><span class="icon-pin" aria-hidden="true"></span>Chỉ đường bằng Google Maps</a>
         </div>
       </section>
@@ -174,30 +211,42 @@
         </div>
         <div class="gift-display" data-reveal="gift">
           <div class="gift-minis decorative-element" id="gift-minis" aria-hidden="true"></div>
+          <div class="gift-confetti decorative-element" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
           <span class="gift-spark gift-spark--left decorative-element" aria-hidden="true">✧</span>
           <span class="gift-spark gift-spark--right decorative-element" aria-hidden="true">✦</span>
           <button id="gift-open" class="gift-box-button" type="button" aria-label="Mở thông tin hộp quà">
-            <img src="./assets/theme/gift-white-green.webp" width="480" height="480" alt="" loading="lazy" decoding="async" />
-            <span>Nhấn để mở</span>
+            <span class="gift-box-art" aria-hidden="true">
+              <img src="./assets/theme/gift-white-green.webp" width="480" height="480" alt="" loading="lazy" decoding="async" />
+              <svg class="gift-box-mark" viewBox="0 0 82 81" focusable="false">
+                <use href="#wedding-happiness-half" />
+                <use href="#wedding-happiness-half" x="40" />
+              </svg>
+            </span>
+            <span class="gift-box-label">Nhấn để mở</span>
           </button>
         </div>
         <p class="gift-note" data-reveal>Điều quý giá nhất với chúng mình là sự hiện diện và lời chúc của bạn.</p>
         <footer id="thank-you" data-anchor="loi-cam-on" class="thank-you">
           <figure class="thank-you__photo" data-reveal="film">
-            <div class="thank-you__print"><img id="thank-you-photo" alt="Xuân Bộ và Thu Trang" width="268" height="200" loading="lazy" decoding="async" /></div>
+            <div class="thank-you__print"><img id="thank-you-photo" alt="Xuân Bộ và Thu Trang" width="264" height="242" loading="lazy" decoding="async" /></div>
           </figure>
-          <p data-reveal="letter">Cảm ơn bạn đã dành thời gian xem thiệp.</p>
+          <p class="thank-you__message" data-reveal="letter">Cảm ơn bạn đã dành thời gian xem thiệp.</p>
           <p class="thank-you__names" data-reveal="signature"><span data-groom-name>Xuân Bộ</span> <i>&amp;</i> <span data-bride-name>Thu Trang</span></p>
           <button id="back-to-cover" class="button thank-you__back" type="button" data-reveal="seal">Về bìa thiệp</button>
         </footer>
       </section>
+      <span class="invitation-end decorative-element" aria-hidden="true"></span>
     </main>
 
     <button id="auto-scroll-toggle" class="auto-scroll-toggle button" type="button" aria-controls="invitation" hidden>
       <span class="auto-scroll-toggle__icon" aria-hidden="true"></span>
       <span class="auto-scroll-toggle__label">Tự cuộn</span>
     </button>
-    <button id="music-toggle" class="music-toggle" type="button" hidden aria-label="Bật nhạc" aria-pressed="false">♫</button>
+    <button id="music-toggle" class="music-toggle" type="button" hidden aria-label="Nhạc nền" aria-pressed="false" title="Bật nhạc">
+      <span class="music-toggle__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
     <audio id="music" loop preload="none"></audio>
 
     <dialog id="rsvp-dialog" class="rsvp-dialog" aria-labelledby="rsvp-dialog-title">

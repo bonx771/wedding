@@ -1,8 +1,7 @@
 const photoDirectory = './assets/photos/real/';
-const webPhotoDirectory = photoDirectory + 'web/';
-const albumPhotos = Array.from({ length: 14 }, (_, index) => {
-  return webPhotoDirectory + 'album-' + String(index + 1).padStart(2, '0') + '.webp';
-});
+const webPhotoDirectory = photoDirectory + 'web/optimized/';
+const numberedPhoto = (number) => webPhotoDirectory + number + '.webp';
+const albumPhotos = [7, 1, 19, 12, 8, 14, 2, 18, 16, 20, 9, 4, 5, 17, 13, 21].map(numberedPhoto);
 
 export const wedding = {
   locale: 'vi-VN',
@@ -49,11 +48,12 @@ export const wedding = {
     bride: { lat: 20.9104251, lng: 106.4675111 },
     groom: { lat: 20.9235844, lng: 106.447218 }
   },
-  cover: albumPhotos.at(-1),
-  portraits: {
-    groom: webPhotoDirectory + 'portrait-groom.webp',
-    bride: webPhotoDirectory + 'portrait-bride.webp'
+  cover: numberedPhoto(10),
+  coverPhotos: {
+    left: numberedPhoto(11),
+    right: numberedPhoto(3)
   },
+  heroPhoto: numberedPhoto(6),
   gallery: albumPhotos,
   albumOptions: {
     perspective: 1100,
@@ -73,13 +73,13 @@ export const wedding = {
     preloadMargin: 400,
     preloadRange: 3,
     visibleThreshold: .45,
-    buttonDuration: 1050,
-    autoplayDuration: 1100,
-    snapDuration: [450, 850],
+    buttonDuration: 525,
+    autoplayDuration: 550,
+    snapDuration: [225, 425],
     easing: [.4, 0, .2, 1],
     autoplay: false,
-    autoplayDelay: 3500,
-    hoverDelay: 850,
+    autoplayDelay: 1750,
+    hoverDelay: 425,
     interactionDelay: 4800,
     dragSensitivity: 1,
     directionThreshold: 8,
@@ -89,7 +89,7 @@ export const wedding = {
     loop: true,
     maxQueued: 3
   },
-  audio: { src: './assets/music/wedding.mp3', enabled: false },
+  audio: { src: './assets/music/wedding.mp3', enabled: true },
   gift: {
     enabled: true,
     recipients: [

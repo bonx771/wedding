@@ -1,6 +1,6 @@
 # Thiệp cưới Xuân Bộ & Thu Trang
 
-Website thiệp cưới độc lập viết bằng HTML, CSS và Vanilla JavaScript. Bìa phong bì ô liu mở ra hai ảnh chân dung trên nền giấy vân đá. Sau bìa, khách cuộn dọc từ thông tin hai gia đình và lịch làm lễ đến album Coverflow 3D, tiệc cưới, RSVP, bản đồ, sổ lưu bút, hộp quà và lời cảm ơn.
+Website thiệp cưới độc lập viết bằng HTML, CSS và Vanilla JavaScript. Bìa phong bì có hai ảnh cưới và mở ra trang đầu với ảnh chung trong khung vòm. Khách cuộn dọc từ thông tin hai gia đình và lịch làm lễ đến album Coverflow 3D, tiệc cưới, RSVP, bản đồ, sổ lưu bút, hộp quà và lời cảm ơn.
 
 ## Chạy bằng VS Code Live Server
 
@@ -27,9 +27,10 @@ Chỉnh các trường trong `config.js`:
 - `groom`, `bride`: tên, cha mẹ và địa chỉ.
 - `events` lưu ngày giờ, địa điểm mỗi lễ và ngày âm lịch. Mỗi buổi trong `events.receptions` có một giờ bắt đầu và một liên kết lịch riêng. Điền giờ theo ISO với múi giờ `+07:00`. Có thể đặt thêm `end` và `welcomeAt` nếu có giờ kết thúc hoặc đón khách.
 - `location.bride` và `location.groom` lưu tọa độ hai ghim **Nhà Gái** và **Nhà Trai**. Địa chỉ hiển thị lấy từ `bride.address` và `groom.address`. Nút **Chỉ đường bằng Google Maps** mở tuyến đường đến ghim đang chọn.
-- `cover`, `portraits` và `gallery` chọn ảnh cuối thiệp, hai chân dung và 14 ảnh album. Thư mục `assets/photos/real/web/` chứa bản WebP dành cho website. Có thể thay đường dẫn ảnh hiển thị trực tiếp trong cấu hình.
+- `heroPhoto` dùng ảnh số 6 trong khung vòm sau khi mở thiệp. `coverPhotos` dùng ảnh số 11 bên trái và số 3 bên phải. `cover` dùng ảnh số 10 ở cuối thiệp.
+- `albumPhotos` trong `config.js` đặt thứ tự 16 ảnh album. Ảnh gốc nằm trong `assets/photos/real/web/`, còn thiệp tải bản WebP cùng số từ `assets/photos/real/web/optimized/`. Khi cập nhật ảnh đã có, thay bản WebP cùng số. Khi thêm ảnh mới, bổ sung bản WebP và chèn số ảnh vào vị trí muốn hiển thị trong `albumPhotos`.
 - `albumOptions` đặt phối cảnh, tư thế từng lớp ảnh trong `poses`, thời lượng chuyển ảnh và cử chỉ vuốt. Rê chuột vào album để tự chuyển, hoặc bấm nút phát để tiếp tục tự phát khi đưa chuột ra. Nút tạm dừng tắt cả tự phát bằng chuột. Vòng lặp hoạt động khi album có đủ ảnh cho hai mép chuyển ngoài khung nhìn.
-- `audio`: đặt file nhạc của chủ thiệp vào `assets/music/wedding.mp3`, sau đó đổi `enabled` thành `true`.
+- `audio`: thiệp phát lặp bài “Lễ Đường” tại `assets/music/wedding.mp3` ngay khi mở link nếu trình duyệt cho phép. Nếu trình duyệt chặn tự phát, nhạc bắt đầu ở lần chạm đầu tiên, ví dụ khi bấm **Mở thiệp**. Nút **Nhạc nền** ở góc dưới bên phải dùng để tạm dừng hoặc nghe tiếp. Đặt `enabled: false` để tắt nhạc nền.
 - `gift.recipients` lưu ảnh QR của cô dâu và chú rể. Trường `preview` chọn vùng ảnh hiển thị. Nút **Lưu ảnh QR** của mỗi người tải tệp gốc tương ứng.
 
 ## Sổ lưu bút dùng chung
@@ -48,4 +49,4 @@ Hộp thoại RSVP lưu xác nhận trong `localStorage` của trình duyệt đ
 
 ## Kiểm thử cục bộ
 
-Khi kiểm thử form, dùng phản hồi Supabase mô phỏng hoặc một dự án thử riêng. Kiểm tra cả nút, bàn phím và thao tác vuốt của album, kiểm tra vị trí cuộn sau khi đóng popup và thử chế độ **Giảm chuyển động** của hệ điều hành. Nhạc hiện tắt theo cấu hình và cần một tệp nhạc do chủ thiệp cung cấp để bật trên bản thật.
+Khi kiểm thử form, dùng phản hồi Supabase mô phỏng hoặc một dự án thử riêng. Kiểm tra cả nút, bàn phím và thao tác vuốt của album, kiểm tra vị trí cuộn sau khi đóng popup và thử chế độ **Giảm chuyển động** của hệ điều hành. Kiểm tra nhạc tự phát với trình duyệt cho phép và bắt đầu ở lần chạm đầu tiên với trình duyệt yêu cầu tương tác. Thử tạm dừng và phát tiếp bằng nút ở góc.

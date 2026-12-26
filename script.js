@@ -63,7 +63,7 @@ function renderText() {
   const openingDates = receptions.length === 1 ? dates.format(firstDay)
     : dates.formatRange?.(firstDay, lastDay) ?? `${dates.format(firstDay)} – ${dates.format(lastDay)}`;
   setText('#opening-date', openingDates);
-  setText('[data-invitation-date]', openingDates);
+  $$('[data-invitation-date]').forEach((date) => { date.textContent = openingDates; });
   const initials = [wedding.groom, wedding.bride].map(({ shortName }) => shortName.split(/\s+/).at(-1)[0]);
   const seal = $('.gate-card__seal');
   seal.firstChild.textContent = initials[0];
@@ -86,10 +86,14 @@ function renderText() {
   }
   setText('#groom-full-name', wedding.groom.fullName);
   setText('#bride-full-name', wedding.bride.fullName);
-  for (const [role, selector] of [['groom', '#hero-image'], ['bride', '#hero-secondary-image']]) {
-    const portrait = $(selector);
-    setImageFallback(portrait, portrait.alt);
-    portrait.src = wedding.portraits?.[role] || wedding.gallery[wedding.portraitIndices?.[role]] || wedding.cover;
+  $$('[data-cover-photo]').forEach((photo) => {
+    setImageFallback(photo, photo.alt);
+    photo.src = wedding.coverPhotos[photo.dataset.coverPhoto];
+  });
+  if (wedding.heroPhoto?.trim()) {
+    const photo = $('#hero-photo');
+    photo.addEventListener('load', () => { photo.hidden = false; }, { once: true });
+    photo.src = wedding.heroPhoto.trim();
   }
   const closingPhoto = $('#thank-you-photo');
   setImageFallback(closingPhoto, closingPhoto.alt);
@@ -506,6 +510,9 @@ function renderCalendar() {
   });
   const days = document.createElement('div');
   days.className = 'calendar__days';
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const heartOutline = 'M16 28C12.2 25.2 3.2 18.6 3.2 10.7 3.2 3.2 12.3 1.8 16 8.1 19.6 1.8 28.8 3.2 28.8 10.7 28.8 18.6 19.8 25.2 16 28Z';
+  let markedCount = 0;
   for (let index = 0; index < mondayOffset; index += 1) {
     const empty = document.createElement('span');
     empty.className = 'calendar__day is-empty';
@@ -516,6 +523,22 @@ function renderCalendar() {
     cell.className = 'calendar__day';
     if (receptionDays.includes(date)) cell.classList.add('is-reception');
     if (ceremonyDays.includes(date)) cell.classList.add('is-ceremony');
+    if (cell.classList.contains('is-reception') || cell.classList.contains('is-ceremony')) {
+      const heart = document.createElementNS(svgNamespace, 'svg');
+      heart.classList.add('calendar__heart');
+      heart.setAttribute('viewBox', '0 0 32 32');
+      heart.setAttribute('aria-hidden', 'true');
+      heart.setAttribute('focusable', 'false');
+      heart.style.setProperty('--heart-delay', `${220 + markedCount++ * 190}ms`);
+      for (const part of ['fill', 'outline', 'ripple', 'ripple', 'ripple']) {
+        const path = document.createElementNS(svgNamespace, 'path');
+        path.classList.add(`calendar__heart-${part}`);
+        path.setAttribute('d', heartOutline);
+        path.setAttribute('pathLength', '1');
+        heart.append(path);
+      }
+      cell.append(heart);
+    }
     const number = document.createElement('span');
     number.textContent = date;
     cell.append(number);
@@ -781,7 +804,7 @@ function renderGift() {
   const minis = $('#gift-minis');
   const trigger = $('#gift-open');
   const dialog = $('#gift-dialog');
-  const placements = [[12, 14, 11, -17, 1], [77, 8, 13, 14, 1], [7, 47, 9, -14, 1], [84, 45, 9, 16, 1], [16, 68, 12, 13, 3], [28, 77, 9, -12, 3], [71, 73, 11, -12, 3]];
+  const placements = [[12, 14, 11, -17, 1], [77, 8, 13, 14, 1], [7, 47, 9, -14, 1], [84, 45, 9, 16, 1], [14, 67, 12, 13, 3], [22, 76, 9, -12, 3], [71, 73, 11, -12, 3]];
   wedding.theme.giftMini.forEach((src, index) => {
     const [x, y, width, angle, layer] = placements[index % placements.length];
     const image = document.createElement('img');
@@ -950,32 +973,37 @@ function wireAudio() {
   if (!wedding.audio.enabled || !wedding.audio.src) return;
   music.src = wedding.audio.src;
   musicToggle.hidden = false;
-  const setState = (playing) => {
-    musicToggle.setAttribute('aria-pressed', String(playing));
-    musicToggle.setAttribute('aria-label', playing ? 'Tắt nhạc' : 'Bật nhạc');
-    musicToggle.textContent = playing ? '♫' : '♩';
+  const firstInteraction = new AbortController();
+  const syncToggle = () => {
+    const active = !music.paused && !music.ended && !music.error;
+    musicToggle.setAttribute('aria-pressed', String(active));
+    musicToggle.title = active ? 'Tắt nhạc' : 'Bật nhạc';
   };
-  const play = async () => {
-    try { await music.play(); } catch { setState(false); }
-  };
+  const play = () => music.play().catch(syncToggle);
+  document.addEventListener('click', (event) => {
+    if (!event.isTrusted || musicToggle.contains(event.target)) return;
+    firstInteraction.abort();
+    if (music.paused) play();
+  }, { capture: true, signal: firstInteraction.signal });
   musicToggle.addEventListener('click', () => {
+    firstInteraction.abort();
     if (music.paused) play();
     else music.pause();
   });
-  music.addEventListener('play', () => setState(true));
-  music.addEventListener('pause', () => setState(false));
-  music.addEventListener('ended', () => setState(false));
-  music.addEventListener('error', () => setState(false));
-  setState(!music.paused);
-  let opened = false;
-  return () => {
-    if (opened) return;
-    opened = true;
-    play();
-  };
+  for (const event of ['play', 'pause', 'ended', 'error']) music.addEventListener(event, syncToggle);
+  music.addEventListener('playing', () => {
+    firstInteraction.abort();
+    musicToggle.classList.add('is-playing');
+  });
+  for (const event of ['waiting', 'pause', 'ended', 'error']) {
+    music.addEventListener(event, () => musicToggle.classList.remove('is-playing'));
+  }
+  syncToggle();
+  play();
 }
 
 function init() {
+  wireAudio();
   renderText();
   renderCeremonies();
   wireVenue();
@@ -991,8 +1019,7 @@ function init() {
   wireGuestbook();
   renderGift();
   wireDialogs(() => closeGallery?.());
-  const playMusic = wireAudio();
-  wireInvitation(invitation, { playMusic, reducedMotion });
+  wireInvitation(invitation, { reducedMotion });
 }
 
 init();
